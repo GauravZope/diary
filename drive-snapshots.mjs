@@ -3,6 +3,29 @@ const uploadApi = 'https://www.googleapis.com/upload/drive/v3/files';
 const snapshotName = 'my-financial-diary-vault-v1';
 const idPattern = /^[A-Za-z0-9_-]+$/;
 
+function fields(value, names) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value) &&
+    Object.keys(value).length === names.length && names.every(name => Object.hasOwn(value, name));
+}
+
+function encodedBytes(value, minimum, maximum = minimum) {
+  if (typeof value !== 'string' || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)) return false;
+  const length = atob(value).length;
+  return length >= minimum && length <= maximum;
+}
+
+function validEnvelope(envelope) {
+  if (!fields(envelope, ['version', 'data', 'recovery', 'passkeys']) || envelope.version !== 1 ||
+      !fields(envelope.data, ['iv', 'ciphertext']) ||
+      !encodedBytes(envelope.data.iv, 12) || !encodedBytes(envelope.data.ciphertext, 16, Number.MAX_SAFE_INTEGER) ||
+      !fields(envelope.recovery, ['salt', 'iv', 'ciphertext']) ||
+      !encodedBytes(envelope.recovery.salt, 32) || !encodedBytes(envelope.recovery.iv, 12) ||
+      !encodedBytes(envelope.recovery.ciphertext, 48) || !Array.isArray(envelope.passkeys)) return false;
+  return envelope.passkeys.every(slot => fields(slot, ['credentialId', 'prfSalt', 'salt', 'iv', 'ciphertext']) &&
+    encodedBytes(slot.credentialId, 1, 1024) && encodedBytes(slot.prfSalt, 32) &&
+    encodedBytes(slot.salt, 32) && encodedBytes(slot.iv, 12) && encodedBytes(slot.ciphertext, 48));
+}
+
 export class DriveError extends Error {
   constructor(message, status, outcomeUnknown = false) {
     super(message);
@@ -51,13 +74,16 @@ export class DriveSnapshots {
       url.searchParams.set('pageSize', '100');
       if (pageToken) url.searchParams.set('pageToken', pageToken);
       const response = await this.request(url);
-      const result = await response.json();
-      if (!Array.isArray(result.files) || result.files.some(file => !idPattern.test(file.id) || file.name !== snapshotName)) {
+      let result;
+      try { result = await response.json(); }
+      catch { throw new DriveError('Google Drive returned an invalid snapshot listing.', response.status); }
+      if (!result || typeof result !== 'object' || !Array.isArray(result.files) ||
+          result.files.some(file => !file || typeof file.id !== 'string' || !idPattern.test(file.id) || file.name !== snapshotName)) {
         throw new DriveError('Google Drive returned an invalid snapshot listing.', response.status);
       }
       files.push(...result.files);
       pageToken = result.nextPageToken;
-      if (pageToken && typeof pageToken !== 'string') throw new DriveError('Google Drive returned an invalid page token.', response.status);
+      if (pageToken !== undefined && (typeof pageToken !== 'string' || !pageToken)) throw new DriveError('Google Drive returned an invalid page token.', response.status);
       if (pageToken && seenTokens.has(pageToken)) throw new DriveError('Google Drive returned a repeated page token.', response.status);
       if (pageToken) seenTokens.add(pageToken);
     } while (pageToken);
@@ -73,7 +99,7 @@ export class DriveSnapshots {
   }
 
   async append(envelope) {
-    if (!envelope || envelope.version !== 1 || !envelope.data || !envelope.recovery || !Array.isArray(envelope.passkeys)) {
+    if (!validEnvelope(envelope)) {
       throw new TypeError('An encrypted vault envelope is required.');
     }
     const boundary = `mfd_${crypto.randomUUID().replaceAll('-', '')}`;
@@ -90,7 +116,7 @@ export class DriveSnapshots {
     let result;
     try { result = await response.json(); }
     catch { throw new DriveError('The upload response could not be verified.', response.status, true); }
-    if (!result.id || !idPattern.test(result.id)) throw new DriveError('The upload response could not be verified.', response.status, true);
+    if (!result || typeof result.id !== 'string' || !idPattern.test(result.id)) throw new DriveError('The upload response could not be verified.', response.status, true);
     return result.id;
   }
 }
