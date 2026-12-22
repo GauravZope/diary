@@ -8,6 +8,17 @@ function sampleEnvelope() {
   return { version: 1, data: { iv: bytes(12), ciphertext: bytes(20) }, recovery: { salt: bytes(32), iv: bytes(12), ciphertext: bytes(48) }, passkeys: [] };
 }
 
+test('calls the default browser fetch with its global receiver', async t => {
+  const originalFetch = globalThis.fetch;
+  t.after(() => { globalThis.fetch = originalFetch; });
+  globalThis.fetch = async function () {
+    assert.equal(this, globalThis);
+    return Response.json({ files: [] });
+  };
+  const client = new DriveSnapshots(() => 'token');
+  assert.deepEqual(await client.list(), []);
+});
+
 test('lists all app-data snapshots without exposing the access token in the URL', async () => {
   const requests = [];
   const client = new DriveSnapshots(async () => 'token', async (url, options) => {

@@ -36,7 +36,7 @@ export class DriveError extends Error {
 }
 
 export class DriveSnapshots {
-  constructor(getAccessToken, fetchRequest = fetch) {
+  constructor(getAccessToken, fetchRequest = globalThis.fetch.bind(globalThis)) {
     if (typeof getAccessToken !== 'function') throw new TypeError('An access-token provider is required.');
     this.getAccessToken = getAccessToken;
     this.fetchRequest = fetchRequest;

@@ -11,6 +11,17 @@ function fakeGoogle(tokens) {
   } } };
 }
 
+test('calls the default browser fetch with its global receiver', async t => {
+  const originalFetch = globalThis.fetch;
+  t.after(() => { globalThis.fetch = originalFetch; });
+  globalThis.fetch = async function () {
+    assert.equal(this, globalThis);
+    return Response.json({ sub: 'account-a' });
+  };
+  const session = new GoogleIdentity('example.apps.googleusercontent.com', fakeGoogle([{ access_token: 'identity' }]));
+  assert.equal((await session.signIn()).sub, 'account-a');
+});
+
 test('requires a separate matching Drive authorization and clears it on sign-out', async () => {
   const google = fakeGoogle([{ access_token: 'identity' }, { access_token: 'drive', expires_in: 3600 }]);
   const fetchRequest = async () => Response.json({ sub: 'account-a', name: 'Fictional User' });

@@ -3,7 +3,7 @@ const driveScope = 'https://www.googleapis.com/auth/drive.appdata';
 const userInfoUrl = 'https://openidconnect.googleapis.com/v1/userinfo';
 
 export class GoogleIdentity {
-  constructor(clientId, google, fetchRequest = fetch) {
+  constructor(clientId, google, fetchRequest = globalThis.fetch.bind(globalThis)) {
     if (typeof clientId !== 'string' || !clientId.endsWith('.apps.googleusercontent.com')) throw new TypeError('A Google OAuth web client ID is required.');
     if (!google?.accounts?.oauth2?.initTokenClient) throw new TypeError('Google Identity Services is unavailable.');
     this.clientId = clientId;
