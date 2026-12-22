@@ -10,6 +10,11 @@ enrolment, recovery, encrypted storage, multi-device conflict handling and
 dashboard connections are not ready. Do not enter real financial or personal
 information.
 
+`vault-sync.mjs` is an unintegrated, unreviewed snapshot-sync prototype. It
+detects conflicting or incomplete histories and refuses unconfirmed writes,
+but does not resolve conflicts or protect against an undetectably stale or
+rolled-back Drive listing. It is not enabled in the application.
+
 ## Google sign-in and Drive access check
 
 These settings are configured in your own Google Cloud project; you do not need

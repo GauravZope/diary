@@ -49,6 +49,11 @@ test('rejects repeated pagination tokens instead of silently returning incomplet
   await assert.rejects(client.list(), /repeated page token/);
 });
 
+test('rejects incomplete Drive searches rather than reporting missing snapshots', async () => {
+  const client = new DriveSnapshots(() => 'token', async () => Response.json({ files: [], incompleteSearch: true }));
+  await assert.rejects(client.list(), /could not complete/);
+});
+
 test('rejects malformed listings instead of treating them as valid snapshots', async () => {
   for (const result of [null, { files: [{ name: 'my-financial-diary-vault-v1' }] }, { files: [null] }, { files: [], nextPageToken: null }]) {
     const client = new DriveSnapshots(async () => 'token', async () => Response.json(result));

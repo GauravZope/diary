@@ -44,6 +44,10 @@ will be automatic.
   pages are not integrated with these modules; WebAuthn registration, conflict
   resolution, recovery management and a complete app are not implemented.
   Do not use any of them for real financial or personal data.
+- `vault-sync.mjs` is an unintegrated, unreviewed snapshot-sync prototype.
+  It rejects detectable branching, missing parents and unconfirmed saves;
+  conflict recovery and protection against an undetectably stale or rolled-back
+  Drive listing are not implemented.
 - Store each user's diary in their own Drive application-data folder, using
   the narrow `drive.appdata` permission. This folder is hidden from the normal
   Drive interface and is not a backup; deleting the app's Drive data removes

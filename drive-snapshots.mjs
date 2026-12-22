@@ -70,7 +70,7 @@ export class DriveSnapshots {
       const url = new URL(api);
       url.searchParams.set('spaces', 'appDataFolder');
       url.searchParams.set('q', `name = '${snapshotName}' and trashed = false`);
-      url.searchParams.set('fields', 'nextPageToken,files(id,name,modifiedTime)');
+      url.searchParams.set('fields', 'nextPageToken,incompleteSearch,files(id,name,modifiedTime)');
       url.searchParams.set('pageSize', '100');
       if (pageToken) url.searchParams.set('pageToken', pageToken);
       const response = await this.request(url);
@@ -81,6 +81,10 @@ export class DriveSnapshots {
           result.files.some(file => !file || typeof file.id !== 'string' || !idPattern.test(file.id) || file.name !== snapshotName)) {
         throw new DriveError('Google Drive returned an invalid snapshot listing.', response.status);
       }
+      if (result.incompleteSearch !== undefined && typeof result.incompleteSearch !== 'boolean') {
+        throw new DriveError('Google Drive returned an invalid search status.', response.status);
+      }
+      if (result.incompleteSearch) throw new DriveError('Google Drive could not complete the snapshot search.', response.status);
       files.push(...result.files);
       pageToken = result.nextPageToken;
       if (pageToken !== undefined && (typeof pageToken !== 'string' || !pageToken)) throw new DriveError('Google Drive returned an invalid page token.', response.status);
