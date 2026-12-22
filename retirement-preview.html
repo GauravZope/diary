@@ -41,6 +41,7 @@
         </div>
         <div class="results">
           <p class="error" id="error" role="alert" hidden></p>
+          <div id="plan-save" hidden><button class="btn" id="save-plan" type="button">Save plan to diary</button><p class="helper" id="plan-status" role="status"></p></div>
           <section class="card hero"><div class="eyebrow">YOUR RETIREMENT TARGET</div><h2>Estimated corpus needed at retirement</h2><div class="value" id="corpus">₹ ••••••</div><p>The amount estimated to support your expenses through your chosen life expectancy.</p></section>
           <section class="card sip"><div><h2>Monthly SIP needed</h2><p class="subtitle">Starting today, after accounting for existing savings.</p></div><strong class="value" id="sip">₹ ••••••</strong></section>
           <section class="card"><h2>A closer look</h2><p class="subtitle">A simplified snapshot of your retirement journey.</p><div class="timeline"><span id="timeline-current">Age 30</span><i></i><span id="timeline-retirement">Age 60</span><i></i><span id="timeline-life">Age 85</span></div><div class="metrics"><div class="metric"><span>Years to retirement</span><strong id="years-pre">30 years</strong></div><div class="metric"><span>Years in retirement</span><strong id="years-post">25 years</strong></div><div class="metric"><span>Monthly expense at retirement</span><strong id="future-expense">₹ ••••••</strong></div><div class="metric"><span>Existing savings at retirement</span><strong id="future-savings">₹ ••••••</strong></div></div></section>
@@ -78,6 +79,7 @@
       const invalid=fields.find(id=>moneyInputs.includes(id)?!validMoney(id):$(id).value.trim()==='' || !$(id).validity.valid || !Number.isFinite(Number($(id).value)));
       const current=Number($('current-age').value), retirement=Number($('retirement-age').value), life=Number($('life-age').value);
       let error=invalid?(moneyInputs.includes(invalid)?'Enter whole rupee amounts from ₹0 to ₹1,00,00,00,000.':'Enter valid values within the displayed ranges.'):current>=retirement?'Retirement age must be greater than current age.':retirement>=life?'Life expectancy must be greater than retirement age.':'';
+      window.retirementPlan=null;
       if(error){$('error').hidden=false;$('error').textContent=error;moneyResults.forEach(id=>$(id).textContent='—');['years-pre','years-post','timeline-current','timeline-retirement','timeline-life'].forEach(id=>$(id).textContent='—');return;}
       const pre=retirement-current, post=life-retirement, monthsPre=pre*12, monthsPost=post*12;
       const inflation=Number($('inflation').value)/100, preRate=Number($('pre-return').value)/1200, postReturn=Number($('post-return').value)/100;
@@ -94,6 +96,7 @@
         $('error').hidden=false;$('error').textContent='The estimated amount is too large for this preview to calculate reliably.';moneyResults.forEach(id=>$(id).textContent='—');['years-pre','years-post','timeline-current','timeline-retirement','timeline-life'].forEach(id=>$(id).textContent='—');return;
       }
       $('error').hidden=true;$('error').textContent='';
+      window.retirementPlan={inputs:Object.fromEntries(fields.map(id=>[id,moneyInputs.includes(id)?String(moneyValue(id)):$(id).value])),currentAge:current,retirementAge:retirement,corpusPaise:Math.round(corpus)*100,sipPaise:Math.round(sip)*100};
       Object.entries(values).forEach(([id,value])=>$(id).textContent=visible?formatter.format(value):'₹ ••••••');
       $('years-pre').textContent=`${pre} ${pre===1?'year':'years'}`;$('years-post').textContent=`${post} ${post===1?'year':'years'}`;
       $('timeline-current').textContent=`Age ${current}`;$('timeline-retirement').textContent=`Age ${retirement}`;$('timeline-life').textContent=`Age ${life}`;
@@ -125,6 +128,7 @@
     update();
   </script>
   <script src="previous-expense-prefill.js"></script>
+  <script src="retirement-diary.js"></script>
   <script src="preview-plan-navigation.js"></script>
 </body>
 </html>

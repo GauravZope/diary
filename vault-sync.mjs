@@ -41,10 +41,25 @@ function recordsCopy(records) {
   return cloneRecords(records);
 }
 
+function documentGeneration(document) {
+  return document.generation === undefined ? 0 : document.generation;
+}
+
+function partition(files) {
+  const generation = files.reduce((highest, file) => Math.max(highest, file.generation || 0), 0);
+  return {
+    generation,
+    current: files.filter(file => (file.generation || 0) === generation),
+    stale: files.filter(file => (file.generation || 0) !== generation)
+  };
+}
+
 function readDocument(value) {
   if (!value || typeof value !== 'object' || value.schema !== 1 ||
       typeof value.id !== 'string' || !uuid.test(value.id) ||
-      !(value.parentId === null || (typeof value.parentId === 'string' && uuid.test(value.parentId)))) {
+      !(value.parentId === null || (typeof value.parentId === 'string' && uuid.test(value.parentId))) ||
+      !(value.generation === undefined || (Number.isSafeInteger(value.generation) && value.generation >= 0)) ||
+      !(value.rotatedFrom === undefined || (typeof value.rotatedFrom === 'string' && uuid.test(value.rotatedFrom)))) {
     throw new VaultSyncError('invalid', 'A diary snapshot has an invalid format.');
   }
   try { return { ...value, records: recordsCopy(value.records) }; }
@@ -70,7 +85,7 @@ async function verifyRecovery(envelope, phrase) {
   }
 }
 
-async function inspect(drive, key, files, known = new Map()) {
+async function inspect(drive, key, files, known = new Map(), generation) {
   if (!files.length) throw new VaultSyncError('empty', 'No diary snapshots were found.');
   const nodes = new Map();
   const driveIds = new Set();
@@ -84,6 +99,10 @@ async function inspect(drive, key, files, known = new Map()) {
       throw new VaultSyncError('unreadable', 'A snapshot could not be unlocked; no changes were saved.', { cause: error });
     }
     const document = readDocument(data);
+    if (generation === undefined) generation = documentGeneration(document);
+    if (documentGeneration(document) !== generation) {
+      throw new VaultSyncError('conflict', 'Snapshots from different key generations were mixed; unlock again.');
+    }
     if (nodes.has(document.id)) throw new VaultSyncError('conflict', 'Duplicate snapshot identities need manual recovery.');
     nodes.set(document.id, { document, envelope, fileId: file.id });
   }
@@ -119,6 +138,8 @@ export class VaultSync {
     this.drive = drive;
     this.key = key;
     this.head = head;
+    this.generation = documentGeneration(head.document);
+    this.staleSnapshots = 0;
     this.busy = false;
     this.reconcileRequired = false;
   }
@@ -126,11 +147,11 @@ export class VaultSync {
   static async create(drive, phrase, records) {
     const copy = recordsCopy(records);
     if ((await drive.list()).length) throw new VaultSyncError('exists', 'A diary already exists; unlock it instead.');
-    const document = { schema: 1, id: crypto.randomUUID(), parentId: null, records: copy };
+    const document = { schema: 1, id: crypto.randomUUID(), parentId: null, generation: 0, records: copy };
     const { envelope, vaultKey } = await createVault(document, phrase);
     try {
-      await drive.append(envelope);
-      const head = await inspect(drive, vaultKey, await drive.list());
+      await drive.append(envelope, 0);
+      const head = await inspect(drive, vaultKey, await drive.list(), new Map(), 0);
       if (head.document.id !== document.id) throw new VaultSyncError('conflict', 'The saved diary is not the latest snapshot.');
       return new VaultSync(drive, vaultKey, head);
     } catch (error) {
@@ -139,13 +160,16 @@ export class VaultSync {
   }
 
   static async unlock(drive, phrase) {
-    const files = await drive.list();
-    if (!files.length) throw new VaultSyncError('empty', 'No diary snapshots were found.');
+    const listed = await drive.list();
+    if (!listed.length) throw new VaultSyncError('empty', 'No diary snapshots were found.');
+    const { generation, current: files } = partition(listed);
     const envelope = await drive.read(files[0].id);
     const key = await verifyRecovery(envelope, phrase);
-    const head = await inspect(drive, key, files, new Map([[files[0].id, envelope]]));
+    const head = await inspect(drive, key, files, new Map([[files[0].id, envelope]]), generation);
     if (head.fileId !== files[0].id) await verifyRecovery(head.envelope, phrase);
-    return new VaultSync(drive, key, head);
+    const vault = new VaultSync(drive, key, head);
+    await vault.cleanup();
+    return vault;
   }
 
   static async restore(drive, backup, phrase) {
@@ -160,12 +184,12 @@ export class VaultSync {
     const known = new Map(files.map((file, index) => [file.id, backup.snapshots[index]]));
     const head = await inspect(drive, key, files, known);
     if (head.fileId !== files[0].id) await verifyRecovery(head.envelope, phrase);
-    const document = { schema: 1, id: crypto.randomUUID(), parentId: null, records: recordsCopy(head.document.records) };
+    const document = { schema: 1, id: crypto.randomUUID(), parentId: null, generation: 0, records: recordsCopy(head.document.records) };
     const envelope = await writeVault(head.envelope, key, document);
     if ((await drive.list()).length) throw new VaultSyncError('exists', 'Another diary appeared in Drive. Restore was not started.');
     try {
-      await drive.append(envelope);
-      const restored = await inspect(drive, key, await drive.list());
+      await drive.append(envelope, 0);
+      const restored = await inspect(drive, key, await drive.list(), new Map(), 0);
       if (restored.document.id !== document.id) throw new VaultSyncError('conflict', 'The restored snapshot is not the latest.');
       return new VaultSync(drive, key, restored);
     } catch (error) {
@@ -184,11 +208,12 @@ export class VaultSync {
     if (this.reconcileRequired) throw new VaultSyncError('uncertain', 'Reconnect and check the diary before exporting.');
     this.busy = true;
     try {
-      const files = await this.drive.list();
+      const { generation, current: files } = partition(await this.drive.list());
+      if (generation !== this.generation) throw new VaultSyncError('conflict', 'The diary keys changed on another device; unlock again before exporting.');
       if (files.length > backupLimit) throw new VaultSyncError('invalid', 'The diary has too many snapshots to export.');
       const known = new Map();
       for (const file of files) known.set(file.id, await this.drive.read(file.id));
-      const head = await inspect(this.drive, this.key, files, known);
+      const head = await inspect(this.drive, this.key, files, known, generation);
       if (!this.key) throw new VaultSyncError('locked', 'The diary was locked during export.');
       if (head.document.id !== this.head.document.id) throw new VaultSyncError('conflict', 'The diary changed on another device; reload before exporting.');
       if (![...known.values()].every(validEnvelope)) throw new VaultSyncError('invalid', 'A snapshot has an invalid format.');
@@ -217,8 +242,9 @@ export class VaultSync {
   }
 
   static async unlockWithPasskey(drive, authenticate) {
-    const files = await drive.list();
-    if (!files.length) throw new VaultSyncError('empty', 'No diary snapshots were found.');
+    const listed = await drive.list();
+    if (!listed.length) throw new VaultSyncError('empty', 'No diary snapshots were found.');
+    const { generation, current: files } = partition(listed);
     if (files.length > backupLimit) throw new VaultSyncError('invalid', 'The diary has too many snapshots.');
     const known = new Map();
     for (const file of files) known.set(file.id, await drive.read(file.id));
@@ -239,17 +265,86 @@ export class VaultSync {
     let key = null;
     for (const envelope of known.values()) if ((key = await tryUnlock(envelope))) break;
     if (!key) throw new VaultSyncError('unreadable', 'This passkey could not unlock the diary. Use your recovery phrase.');
-    const head = await inspect(drive, key, files, known);
+    const head = await inspect(drive, key, files, known, generation);
     if (!(await tryUnlock(head.envelope))) {
       throw new VaultSyncError('unreadable', 'This passkey is not registered on the latest snapshot. Use your recovery phrase.');
     }
-    return new VaultSync(drive, key, head);
+    const vault = new VaultSync(drive, key, head);
+    await vault.cleanup();
+    return vault;
   }
 
   async addPasskey(credentialId, prfSalt, prfOutput) {
     if (!this.key) throw new VaultSyncError('locked', 'The diary is locked.');
     const key = this.key;
     return this.commit(this.head.document.records, envelope => addPasskey(envelope, key, credentialId, prfSalt, prfOutput));
+  }
+
+  async removePasskeys(phrase) {
+    if (!this.key) throw new VaultSyncError('locked', 'The diary is locked.');
+    await verifyRecovery(this.head.envelope, phrase);
+    return this.rotate(phrase);
+  }
+
+  async changeRecoveryPhrase(newPhrase) {
+    return this.rotate(newPhrase);
+  }
+
+  // Re-encrypts the latest records under a new vault key as a new root snapshot,
+  // then deletes every older-generation snapshot. Unlocking only reads the newest
+  // generation, so earlier phrases and passkeys stop working even before cleanup ends.
+  async rotate(phrase) {
+    if (!this.key) throw new VaultSyncError('locked', 'The diary is locked.');
+    if (this.busy) throw new VaultSyncError('busy', 'A diary operation is already in progress.');
+    if (this.reconcileRequired) throw new VaultSyncError('uncertain', 'Reconnect and check the diary before changing keys.');
+    this.busy = true;
+    const key = this.key;
+    try {
+      const listed = partition(await this.drive.list());
+      if (listed.generation !== this.generation) throw new VaultSyncError('conflict', 'The diary keys changed on another device; unlock again.');
+      const previous = await inspect(this.drive, key, listed.current, new Map(), this.generation);
+      if (previous.document.id !== this.head.document.id ||
+          envelopeFingerprint(previous.envelope) !== envelopeFingerprint(this.head.envelope)) {
+        throw new VaultSyncError('conflict', 'The diary changed on another device; unlock again before changing keys.');
+      }
+      const next = this.generation + 1;
+      const document = { schema: 1, id: crypto.randomUUID(), parentId: null, generation: next, rotatedFrom: previous.document.id, records: recordsCopy(previous.document.records) };
+      const { envelope, vaultKey } = await createVault(document, phrase);
+      if (!this.key) throw new VaultSyncError('locked', 'The diary was locked before changing keys.');
+      this.reconcileRequired = true;
+      try {
+        await this.drive.append(envelope, next);
+        const after = partition(await this.drive.list());
+        if (after.generation !== next) throw new VaultSyncError('conflict', 'The new key generation is not the latest.');
+        const head = await inspect(this.drive, vaultKey, after.current, new Map(), next);
+        if (head.document.id !== document.id || envelopeFingerprint(head.envelope) !== envelopeFingerprint(envelope)) {
+          throw new VaultSyncError('conflict', 'The re-encrypted snapshot differs from the one written.');
+        }
+        if (!this.key) throw new VaultSyncError('locked', 'The diary was locked while changing keys.');
+        this.key = vaultKey;
+        this.head = head;
+        this.generation = next;
+        this.reconcileRequired = false;
+      } catch (error) {
+        throw new VaultSyncError('uncertain', 'The key change could not be confirmed. Keep both your old and new recovery phrases, reconnect and check.', { cause: error });
+      }
+    } finally { this.busy = false; }
+    await this.cleanup();
+    return this.getRecords();
+  }
+
+  async cleanup() {
+    if (!this.key) return this.staleSnapshots;
+    try {
+      const { generation, stale } = partition(await this.drive.list());
+      if (generation !== this.generation) return this.staleSnapshots;
+      let remaining = stale.length;
+      for (const file of stale) {
+        try { await this.drive.delete(file.id); remaining--; } catch { /* retried on next unlock */ }
+      }
+      this.staleSnapshots = remaining;
+    } catch { /* listing failed; retried on next unlock */ }
+    return this.staleSnapshots;
   }
 
   async save(records) {
@@ -264,7 +359,9 @@ export class VaultSync {
     this.busy = true;
     const key = this.key;
     try {
-      const previous = await inspect(this.drive, key, await this.drive.list());
+      const listed = partition(await this.drive.list());
+      if (listed.generation !== this.generation) throw new VaultSyncError('conflict', 'The diary keys changed on another device; unlock again before saving.');
+      const previous = await inspect(this.drive, key, listed.current, new Map(), this.generation);
       if (!this.key) throw new VaultSyncError('locked', 'The diary was locked before saving.');
       if (previous.document.id !== this.head.document.id) {
         throw new VaultSyncError('conflict', 'The diary changed on another device; reload before saving.');
@@ -272,13 +369,15 @@ export class VaultSync {
       if (envelopeFingerprint(previous.envelope) !== envelopeFingerprint(this.head.envelope)) {
         throw new VaultSyncError('conflict', 'The current snapshot changed; unlock again before saving.');
       }
-      const document = { schema: 1, id: crypto.randomUUID(), parentId: previous.document.id, records: copy };
+      const document = { schema: 1, id: crypto.randomUUID(), parentId: previous.document.id, generation: this.generation, records: copy };
       const envelope = await writeVault(await transform(previous.envelope), key, document);
       if (!this.key) throw new VaultSyncError('locked', 'The diary was locked before saving.');
       this.reconcileRequired = true;
       try {
-        await this.drive.append(envelope);
-        const head = await inspect(this.drive, key, await this.drive.list());
+        await this.drive.append(envelope, this.generation);
+        const after = partition(await this.drive.list());
+        if (after.generation !== this.generation) throw new VaultSyncError('conflict', 'The diary keys changed while saving.');
+        const head = await inspect(this.drive, key, after.current, new Map(), this.generation);
         if (head.document.id !== document.id) throw new VaultSyncError('conflict', 'The new snapshot is not the latest.');
         if (envelopeFingerprint(head.envelope) !== envelopeFingerprint(envelope)) throw new VaultSyncError('conflict', 'The saved snapshot differs from the one written.');
         if (!this.key) throw new VaultSyncError('locked', 'The diary was locked while saving.');

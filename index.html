@@ -81,6 +81,7 @@
         <button id="open-diary" type="button" class="primary">Open test diary</button>
         <button id="add-passkey" type="button">Add a passkey on this device</button>
         <p id="passkey-status" class="help"></p>
+        <button id="open-security" type="button">Passkeys &amp; recovery phrase</button>
         <button id="export-vault" type="button">Export encrypted backup</button>
         <button id="lock-vault" type="button">Lock vault</button>
       </section>
@@ -89,7 +90,7 @@
     </div></main>
   </div>
   <section id="workspace" hidden aria-label="Test diary">
-    <div class="workspace-bar"><strong>Experimental diary · fictional data only</strong><button id="workspace-export" type="button">Export backup</button><button id="reauthorize" type="button">Reconnect Drive</button><button id="workspace-lock" type="button">Lock diary</button></div>
+    <div class="workspace-bar"><strong>Experimental diary · fictional data only</strong><button id="workspace-security" type="button">Security</button><button id="workspace-export" type="button">Export backup</button><button id="reauthorize" type="button">Reconnect Drive</button><button id="workspace-lock" type="button">Lock diary</button></div>
     <iframe id="diary-frame" class="workspace-frame" title="My Financial Diary"></iframe>
   </section>
   <dialog id="export-dialog" aria-labelledby="export-title">
@@ -100,6 +101,30 @@
     <p id="export-status" class="status" role="alert" hidden></p>
     <button id="download-backup" type="button" class="primary">Download encrypted backup</button>
     <button id="cancel-export" type="button">Cancel</button>
+  </dialog>
+  <dialog id="security-dialog" aria-labelledby="security-title">
+    <h3 id="security-title">Passkeys &amp; recovery phrase</h3>
+    <p id="security-passkeys"></p>
+    <p id="security-status" class="status" role="alert" hidden></p>
+    <details id="remove-passkeys-section">
+      <summary>Remove all passkeys</summary>
+      <p>Passkeys cannot be removed one at a time: each one unlocks the same vault key. This re-encrypts your diary with a new key, keeps your recovery phrase and deletes older snapshots, so every existing passkey stops working. You can then add a passkey again on devices you trust.</p>
+      <label class="vault-label" for="remove-phrase">Confirm your recovery phrase</label>
+      <textarea id="remove-phrase" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+      <button id="remove-passkeys" type="button">Remove all passkeys</button>
+    </details>
+    <details id="change-phrase-section">
+      <summary>Change recovery phrase</summary>
+      <p>This re-encrypts your diary with a new key and a new 24-word phrase, then deletes older snapshots. Your old phrase and all passkeys stop working. Earlier exported backups still open with the old phrase, so destroy them or export a new backup.</p>
+      <button id="new-phrase" type="button">Generate new recovery phrase</button>
+      <div id="new-phrase-confirmation" hidden>
+        <p class="phrase" id="new-phrase-display" aria-label="New recovery phrase"></p>
+        <label class="vault-label" for="confirm-new-phrase">Re-enter the complete new phrase to confirm</label>
+        <textarea id="confirm-new-phrase" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+        <button id="change-phrase" type="button" class="primary">Replace recovery phrase</button>
+      </div>
+    </details>
+    <button id="close-security" type="button">Close</button>
   </dialog>
   <script type="module" src="app-entry.mjs"></script>
 </body>

@@ -29,7 +29,8 @@ will be automatic.
 - Do not collect or store payment-card details for now; revisit them separately.
 - Offer the previous full calendar month's recorded expenses as an editable
   starting value for the inflation and retirement calculators.
-- OCR is undecided. The dashboard should show investments minus outstanding
+- OCR runs on-device with self-hosted Tesseract.js (`ocr-scan.mjs`,
+  `ocr-extract.mjs`); see the OCR section below. The dashboard should show investments minus outstanding
   loans as a partial net-worth estimate; it excludes other assets and liabilities.
 
 ## Planned Google Drive storage
@@ -85,7 +86,10 @@ will be automatic.
   preview records remain fictional and in memory.
 - `security-preview.html`, linked from the account menu and sign-in preview
   only when signed in, sketches recovery-phrase replacement, passkey management
-  and vault key rotation as distinct actions. Hiding links is not an access
+  and vault key rotation as distinct actions. The working diary implements
+  them in the Passkeys & recovery phrase dialog: removing passkeys removes
+  all of them and changing the phrase also removes passkeys, both by key
+  rotation with a Drive `generation` property. Hiding links is not an access
   control: the standalone preview URL remains directly accessible.
   All actions are disabled: production-ready Drive storage
   and encryption are not implemented. A working unlock method is required;
@@ -167,6 +171,10 @@ The accepted initial dashboard direction contains:
 - Cards for net worth, investment value, monthly expenses, loan balances,
   monthly EMIs and retirement progress.
 - Charts for investment allocation, expense breakdown and net-worth trend.
+  The trend uses `records.history`: every save upserts one point per calendar
+  month (investments, loans, partial net worth; up to 120 months), and the
+  dashboard replaces the current month with a live estimate. Show the line
+  once two months exist; otherwise explain that history builds as you save.
 - A mixture of summary cards and charts, using per-person figures.
 
 Charts and progress graphics can convey financial information even when
@@ -226,9 +234,11 @@ records; they do not enable shared family access.
 - `ocr-preview.html` is a scan-dialog design. In the personal-details preview,
   section-header Scan buttons appear only in edit mode: Aadhaar in Personal
   details, cheque or bank statement in Bank account details, and payment card
-  in Payment card details. File selection, OCR, document handling and applying
-  extracted data are not implemented. Supported formats, processing location,
-  privacy controls and the OCR engine remain decisions to confirm.
+  in Payment card details. Aadhaar and bank scans are implemented: choose a
+  PNG/JPEG/WebP/BMP image (max 15 MB), OCR runs in the browser from
+  `assets/ocr/` with no upload, and recognised values are listed with
+  checkboxes for review before filling fields. The user presses Done to save.
+  The image is never stored. Payment-card scanning remains the design preview.
 - OCR output must be reviewed before applying it to financial or identity
   fields. Never imply scanning is accurate or that processing happens locally
   unless the implemented behaviour has been verified.
@@ -311,7 +321,10 @@ retirement corpus, monthly SIP, expenses at retirement, future value of
 existing savings and time horizons. Hide monetary inputs and results until
 revealed. Format monthly expense and existing savings inputs with Indian digit
 grouping as the user types. Inputs are illustrative, not linked to other records
-or saved. Allow current age 18–60, retirement age 40–65, life expectancy 40–100,
+or saved, except that in the connected diary **Save plan to diary** stores the
+inputs, target corpus and SIP in `records.retirement`; the plan is restored on
+open and the dashboard compares today's estimated investments with the target
+corpus. Allow current age 18–60, retirement age 40–65, life expectancy 40–100,
 and inflation and pre- and post-retirement returns 0–20%.
 
 Use the user's specified annual inflation compounding, annual real return

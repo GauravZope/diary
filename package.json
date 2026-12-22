@@ -5,12 +5,15 @@
   "scripts": {
     "build:vault": "esbuild vault-crypto.mjs --bundle --format=esm --platform=browser --outfile=assets/vault-crypto.js",
     "build:diary": "esbuild diary-core.mjs --bundle --format=esm --platform=browser --banner:js='/*! Third-party licenses: see THIRD_PARTY_LICENSES.txt */' --outfile=assets/diary-core.js",
-    "test": "node --test"
+    "test": "node --test",
+    "vendor:ocr": "mkdir -p assets/ocr && cp node_modules/tesseract.js/dist/tesseract.min.js node_modules/tesseract.js/dist/worker.min.js node_modules/tesseract.js/dist/tesseract.min.js.LICENSE.txt node_modules/tesseract.js/dist/worker.min.js.LICENSE.txt node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js node_modules/tesseract.js-core/tesseract-core-relaxedsimd-lstm.wasm.js node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz assets/ocr/ && cp node_modules/tesseract.js/LICENSE.md assets/ocr/LICENSE-tesseract.js.txt && cp node_modules/tesseract.js-core/LICENSE assets/ocr/LICENSE-tesseract.js-core.txt"
   },
   "dependencies": {
     "@scure/bip39": "2.5.0"
   },
   "devDependencies": {
-    "esbuild": "0.28.2"
+    "@tesseract.js-data/eng": "1.0.0",
+    "esbuild": "0.28.2",
+    "tesseract.js": "7.0.0"
   }
 }

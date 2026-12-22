@@ -7,11 +7,16 @@ import { VaultSync, VaultSyncError } from './vault-sync.mjs';
 class MemoryDrive {
   constructor() {
     this.files = new Map();
+    this.generations = new Map();
     this.nextId = 0;
   }
-  async list() { return [...this.files.keys()].map(id => ({ id })); }
+  async list() { return [...this.files.keys()].map(id => ({ id, generation: this.generations.get(id) || 0 })); }
   async read(id) { return structuredClone(this.files.get(id)); }
-  async append(envelope) {
+  async delete(id) {
+    if (this.failDelete) throw new DriveError('Delete failed', 500);
+    this.files.delete(id);
+  }
+  async append(envelope, generation = 0) {
     if (this.beforeAppend) {
       const callback = this.beforeAppend;
       this.beforeAppend = null;
@@ -19,6 +24,7 @@ class MemoryDrive {
     }
     const id = `file-${++this.nextId}`;
     this.files.set(id, structuredClone(envelope));
+    this.generations.set(id, generation);
     if (this.failAfterAppend) throw new DriveError('Unknown outcome', 0, true);
     return id;
   }
@@ -162,4 +168,50 @@ test('passkey unlock reports when no passkey is registered', async () => {
   const drive = new MemoryDrive(), phrase = generateRecoveryPhrase();
   await VaultSync.create(drive, phrase, { expenses: [] });
   await assert.rejects(VaultSync.unlockWithPasskey(drive, async () => { throw new Error('should not prompt'); }), error => error.code === 'no-passkey');
+});
+
+const passkey = { credentialId: new Uint8Array([5, 6, 7]), prfSalt: new Uint8Array(32).fill(3), output: new Uint8Array(32).fill(4) };
+const usePasskey = async () => ({ credentialId: passkey.credentialId, output: passkey.output });
+
+test('removing passkeys rotates the key and deletes older snapshots', async () => {
+  const drive = new MemoryDrive(), phrase = generateRecoveryPhrase();
+  const diary = await VaultSync.create(drive, phrase, { expenses: ['before'] });
+  await diary.addPasskey(passkey.credentialId, passkey.prfSalt, passkey.output);
+  const oldEnvelopes = [...drive.files.values()];
+  await assert.rejects(diary.removePasskeys(generateRecoveryPhrase()), error => error.code === 'unreadable');
+  await diary.removePasskeys(phrase);
+  assert.equal(diary.passkeyCount(), 0);
+  assert.equal(drive.files.size, 1);
+  assert.equal(diary.staleSnapshots, 0);
+  await assert.rejects(VaultSync.unlockWithPasskey(drive, usePasskey), error => error.code === 'no-passkey');
+  const [current] = drive.files.values();
+  assert.notEqual(current.recovery.ciphertext, oldEnvelopes[0].recovery.ciphertext);
+  await diary.save({ expenses: ['after'] });
+  assert.deepEqual((await VaultSync.unlock(drive, phrase)).getRecords(), { expenses: ['after'] });
+});
+
+test('changing the recovery phrase stops the old phrase even if cleanup fails', async () => {
+  const drive = new MemoryDrive(), oldPhrase = generateRecoveryPhrase(), newPhrase = generateRecoveryPhrase();
+  const diary = await VaultSync.create(drive, oldPhrase, { expenses: ['kept'] });
+  await diary.addPasskey(passkey.credentialId, passkey.prfSalt, passkey.output);
+  drive.failDelete = true;
+  await diary.changeRecoveryPhrase(newPhrase);
+  assert.equal(diary.staleSnapshots, 2);
+  await assert.rejects(VaultSync.unlock(drive, oldPhrase), error => error.code === 'unreadable');
+  await assert.rejects(VaultSync.unlockWithPasskey(drive, usePasskey), error => error.code === 'no-passkey');
+  drive.failDelete = false;
+  const reopened = await VaultSync.unlock(drive, newPhrase);
+  assert.deepEqual(reopened.getRecords(), { expenses: ['kept'] });
+  assert.equal(drive.files.size, 1);
+  const backup = await reopened.exportBackup(newPhrase);
+  assert.equal(backup.snapshots.length, 1);
+});
+
+test('a device holding the old key cannot save after rotation', async () => {
+  const drive = new MemoryDrive(), phrase = generateRecoveryPhrase();
+  const first = await VaultSync.create(drive, phrase, { expenses: [] });
+  const second = await VaultSync.unlock(drive, phrase);
+  await first.changeRecoveryPhrase(generateRecoveryPhrase());
+  await assert.rejects(second.save({ expenses: ['stale device'] }), error => error.code === 'conflict');
+  await assert.rejects(second.changeRecoveryPhrase(generateRecoveryPhrase()), error => error.code === 'conflict');
 });

@@ -11,10 +11,14 @@ loans. The dashboard shows estimated investment, loan, EMI and current-month
 expense totals, a partial net worth (saved investments minus loans) and
 allocation/expense breakdowns. PF and NPS use the saved date of birth, and the
 retirement and inflation calculators can use last month's expenses.
+A retirement plan can be saved and the dashboard shows progress towards it.
+Each save records a monthly partial net-worth point, shown as a trend once two
+months exist. Aadhaar and cheque/bank images can be scanned with on-device OCR.
+Passkeys can be removed (all at once) and the recovery phrase can be changed;
+both re-encrypt the diary under a new key.
 Encrypted backup export and restore to an empty Drive are available.
-Not implemented: multi-device conflict merging, passkey revocation, recovery
-phrase rotation, OCR, retirement progress on the dashboard and a net-worth
-history chart. No independent security review has been performed.
+Not implemented: multi-device conflict merging and payment-card scanning.
+No independent security review has been performed.
 Do not enter real financial or personal information.
 
 `vault-sync.mjs` is an unreviewed snapshot-sync prototype used by the test
@@ -62,8 +66,7 @@ records; it does not recreate the original Drive history. Backups are limited
 to 10 MiB, must be kept alongside access to
 their recovery phrase, and may remain accessible with older credentials.
 An interrupted restore can have an uncertain outcome; reconnect and check
-before trying again. Conflict resolution, phrase rotation and deleting a
-vault are not supported.
+before trying again. Conflict resolution and deleting a vault are not supported.
 
 ### Passkeys
 
@@ -72,12 +75,44 @@ WebAuthn PRF extension to wrap the vault key, so they need a browser and
 authenticator that support PRF (recent Chrome, Edge or Safari with a
 platform or synced passkey); otherwise the app says so and you keep using the
 recovery phrase. Passkeys are bound to `gauravzope.github.io` and do not work
-on other origins such as localhost. A passkey cannot be removed: its wrapped
-key remains in existing snapshots, so treat any passkey you add as permanent
-until key rotation exists. Always keep the recovery phrase. Sign-out
+on other origins such as localhost. Always keep the recovery phrase. Sign-out
 clears the app's in-memory session, not the Google browser session or previous
 Google consent. To revoke consent, use your Google Account's third-party app
 access settings.
+
+### Removing passkeys and changing the recovery phrase
+
+Open **Passkeys & recovery phrase** (or **Security** inside the diary). Every
+unlock method holds a wrapped copy of the same vault key, so these actions
+rotate the key: the latest records are re-encrypted under a new key in a new
+snapshot tagged with a higher key generation, and older-generation snapshots
+are deleted. Unlocking only reads the newest generation, so old passkeys and
+the old phrase stop working even if deleting old snapshots is interrupted
+(deletion is retried on the next unlock).
+
+- **Remove all passkeys** needs the current recovery phrase. Passkeys cannot be
+  removed one at a time, because re-wrapping the new key for a remaining
+  passkey would require using that passkey. Add a passkey again afterwards on
+  devices you trust.
+- **Change recovery phrase** generates a new phrase that must be re-entered to
+  confirm. All passkeys are also removed. If the result is reported as
+  uncertain, keep both the old and new phrases until you can unlock again.
+- Other open devices must unlock again; saving from them is refused.
+- Encrypted backups exported earlier still open with the phrase they were made
+  with. Destroy them or export a new backup.
+
+### Document scanning (OCR)
+
+On Personal details, **Scan** on the Personal details (Aadhaar) and Bank
+sections reads a PNG, JPEG, WebP or BMP image with [Tesseract.js](https://github.com/naptha/tesseract.js)
+running in the browser. The image is not uploaded or saved. The OCR engine and
+English data (about 15 MB in `assets/ocr/`, roughly 7 MB downloaded on first
+use) are served from this site, not a CDN. Recognised values (Aadhaar number
+with checksum validation, name, date of birth, gender, PAN, IFSC, bank name
+from the IFSC prefix, account number) are shown for review and filled in only
+when selected; press **Done** to save. PDFs, other languages and payment cards
+are not supported, and recognition can be wrong. Regenerate the files with
+`npm ci && npm run vendor:ocr`; licenses are in `assets/ocr/`.
 
 The committed `assets/diary-core.js` browser bundle is generated. Run
 `npm ci` and `npm run build:diary` after changing its source, then commit the

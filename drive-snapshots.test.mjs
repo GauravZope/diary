@@ -88,3 +88,21 @@ test('uploads a vault created by the encryption module without its plaintext', a
   assert.equal(uploaded.includes('fictional expense'), false);
   assert.equal(uploaded.includes(phrase), false);
 });
+
+test('tags snapshots with a key generation and deletes stale ones', async () => {
+  const requests = [];
+  const client = new DriveSnapshots(async () => 'token', async (url, options = {}) => {
+    requests.push({ url: String(url), options });
+    if (options.method === 'POST') return Response.json({ id: 'new-1' });
+    if (options.method === 'DELETE') return new Response(null, { status: String(url).endsWith('gone') ? 404 : 204 });
+    return Response.json({ files: [{ id: 'a', name: 'my-financial-diary-vault-v1' }, { id: 'b', name: 'my-financial-diary-vault-v1', appProperties: { generation: '2' } }] });
+  });
+  assert.deepEqual((await client.list()).map(file => file.generation), [0, 2]);
+  await client.append(sampleEnvelope(), 3);
+  assert.match(requests[1].options.body, /"appProperties":\{"generation":"3"\}/);
+  await client.delete('old');
+  await client.delete('gone');
+  assert.equal(requests[2].options.method, 'DELETE');
+  const invalid = new DriveSnapshots(async () => 'token', async () => Response.json({ files: [{ id: 'a', name: 'my-financial-diary-vault-v1', appProperties: { generation: '-1' } }] }));
+  await assert.rejects(invalid.list(), /invalid snapshot generation/);
+});

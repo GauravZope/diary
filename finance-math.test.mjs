@@ -20,3 +20,15 @@ test('investment value is the snapshot on its date and unknown after maturity', 
   assert.equal(currentInvestmentPaise(savings, new Date(Date.UTC(2025, 0, 1))), 105000);
   assert.equal(currentInvestmentPaise(savings, new Date(Date.UTC(2027, 0, 1))), null);
 });
+
+test('records one net-worth point per month from saved entries', async () => {
+  const { netWorthPoint, upsertHistory } = await import('./networth-history.mjs');
+  const point = netWorthPoint({ investments: [{ type: 'broken' }], loans: [] }, new Date(2026, 2, 15));
+  assert.deepEqual(point, { month: '2026-03', investmentPaise: 0, loanPaise: 0, netWorthPaise: 0, skipped: 1 });
+  let history = upsertHistory([{ month: 'bad' }], { ...point, netWorthPaise: 5 });
+  history = upsertHistory(history, { ...point, month: '2026-01' });
+  history = upsertHistory(history, { ...point, netWorthPaise: 9 });
+  assert.deepEqual(history.map(entry => [entry.month, entry.netWorthPaise]), [['2026-01', 0], ['2026-03', 9]]);
+  const long = Array.from({ length: 130 }, (_, index) => ({ ...point, month: `${2000 + Math.floor(index / 12)}-${String(index % 12 + 1).padStart(2, '0')}` }));
+  assert.equal(upsertHistory(long, { ...point, month: '2099-01' }).length, 120);
+});

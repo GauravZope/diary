@@ -2,6 +2,7 @@ const api = 'https://www.googleapis.com/drive/v3/files';
 const uploadApi = 'https://www.googleapis.com/upload/drive/v3/files';
 const snapshotName = 'my-financial-diary-vault-v1';
 const idPattern = /^[A-Za-z0-9_-]+$/;
+const generationPattern = /^(0|[1-9]\d{0,8})$/;
 
 function fields(value, names) {
   return value !== null && typeof value === 'object' && !Array.isArray(value) &&
@@ -70,7 +71,7 @@ export class DriveSnapshots {
       const url = new URL(api);
       url.searchParams.set('spaces', 'appDataFolder');
       url.searchParams.set('q', `name = '${snapshotName}' and trashed = false`);
-      url.searchParams.set('fields', 'nextPageToken,incompleteSearch,files(id,name,modifiedTime)');
+      url.searchParams.set('fields', 'nextPageToken,incompleteSearch,files(id,name,modifiedTime,appProperties)');
       url.searchParams.set('pageSize', '100');
       if (pageToken) url.searchParams.set('pageToken', pageToken);
       const response = await this.request(url);
@@ -85,7 +86,13 @@ export class DriveSnapshots {
         throw new DriveError('Google Drive returned an invalid search status.', response.status);
       }
       if (result.incompleteSearch) throw new DriveError('Google Drive could not complete the snapshot search.', response.status);
-      files.push(...result.files);
+      for (const file of result.files) {
+        const value = file.appProperties?.generation;
+        if (value !== undefined && (typeof value !== 'string' || !generationPattern.test(value))) {
+          throw new DriveError('Google Drive returned an invalid snapshot generation.', response.status);
+        }
+        files.push({ id: file.id, name: file.name, modifiedTime: file.modifiedTime, generation: value === undefined ? 0 : Number(value) });
+      }
       pageToken = result.nextPageToken;
       if (pageToken !== undefined && (typeof pageToken !== 'string' || !pageToken)) throw new DriveError('Google Drive returned an invalid page token.', response.status);
       if (pageToken && seenTokens.has(pageToken)) throw new DriveError('Google Drive returned a repeated page token.', response.status);
@@ -102,12 +109,13 @@ export class DriveSnapshots {
     return response.json();
   }
 
-  async append(envelope) {
+  async append(envelope, generation = 0) {
     if (!validEnvelope(envelope)) {
       throw new TypeError('An encrypted vault envelope is required.');
     }
+    if (!Number.isSafeInteger(generation) || !generationPattern.test(String(generation))) throw new TypeError('Invalid snapshot generation.');
     const boundary = `mfd_${crypto.randomUUID().replaceAll('-', '')}`;
-    const metadata = JSON.stringify({ name: snapshotName, parents: ['appDataFolder'], mimeType: 'application/json' });
+    const metadata = JSON.stringify({ name: snapshotName, parents: ['appDataFolder'], mimeType: 'application/json', appProperties: { generation: String(generation) } });
     const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(envelope)}\r\n--${boundary}--`;
     const url = new URL(uploadApi);
     url.searchParams.set('uploadType', 'multipart');
@@ -122,5 +130,11 @@ export class DriveSnapshots {
     catch { throw new DriveError('The upload response could not be verified.', response.status, true); }
     if (!result || typeof result.id !== 'string' || !idPattern.test(result.id)) throw new DriveError('The upload response could not be verified.', response.status, true);
     return result.id;
+  }
+
+  async delete(id) {
+    if (typeof id !== 'string' || !idPattern.test(id)) throw new TypeError('Invalid Drive file ID.');
+    try { await this.request(new URL(`${api}/${id}`), { method: 'DELETE' }); }
+    catch (error) { if (!(error instanceof DriveError && error.status === 404)) throw error; }
   }
 }

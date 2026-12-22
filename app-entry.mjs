@@ -2,6 +2,7 @@ import { googleClientId } from './app-config.mjs';
 import { GoogleIdentity } from './google-identity.mjs';
 import { DriveSnapshots } from './drive-snapshots.mjs';
 import { generateRecoveryPhrase, previousMonth, summarizeDashboard, VaultSync } from './assets/diary-core.js';
+import { netWorthPoint, upsertHistory } from './networth-history.mjs';
 import { authenticatePasskey, createPasskey, encodeCredentialId, passkeysAvailable } from './passkey.mjs';
 
 const signIn = document.getElementById('sign-in');
@@ -37,12 +38,26 @@ const exportStatus = document.getElementById('export-status');
 const downloadBackup = document.getElementById('download-backup');
 const cancelExport = document.getElementById('cancel-export');
 const frame = document.getElementById('diary-frame');
+const openSecurity = document.getElementById('open-security');
+const workspaceSecurity = document.getElementById('workspace-security');
+const securityDialog = document.getElementById('security-dialog');
+const securityPasskeys = document.getElementById('security-passkeys');
+const securityStatus = document.getElementById('security-status');
+const removePhrase = document.getElementById('remove-phrase');
+const removePasskeysButton = document.getElementById('remove-passkeys');
+const newPhraseButton = document.getElementById('new-phrase');
+const newPhraseConfirmation = document.getElementById('new-phrase-confirmation');
+const newPhraseDisplay = document.getElementById('new-phrase-display');
+const confirmNewPhrase = document.getElementById('confirm-new-phrase');
+const changePhraseButton = document.getElementById('change-phrase');
+const closeSecurity = document.getElementById('close-security');
 const loginPage = document.querySelector('.page');
 let identity;
 let generation = 0;
 let drive = null;
 let vault = null;
 let generatedPhrase = '';
+let replacementPhrase = '';
 let creationUncertain = false;
 let saving = false;
 const backupSizeLimit = 10 * 1024 * 1024;
@@ -67,6 +82,11 @@ function clearPhrase() {
   restoreFile.value = '';
   exportPhrase.value = '';
   confirmation.hidden = true;
+  replacementPhrase = '';
+  newPhraseDisplay.textContent = '';
+  confirmNewPhrase.value = '';
+  removePhrase.value = '';
+  newPhraseConfirmation.hidden = true;
 }
 
 function setBusy(busy) {
@@ -79,6 +99,7 @@ function setBusy(busy) {
   openDiary.disabled = busy;
   restoreButton.disabled = busy || creationUncertain;
   exportButton.disabled = busy;
+  openSecurity.disabled = busy;
   unlockPasskey.disabled = busy || !passkeysAvailable();
   addPasskeyButton.disabled = busy || !passkeysAvailable();
 }
@@ -89,6 +110,12 @@ function showPasskeys() {
   passkeyStatus.textContent = !passkeysAvailable()
     ? 'Passkeys are not available in this browser. Keep using your recovery phrase.'
     : count ? `${count} passkey${count === 1 ? '' : 's'} can unlock this diary. Your recovery phrase still works.` : 'No passkey yet. Add one on this device for faster unlocking.';
+  securityPasskeys.textContent = `${count} passkey${count === 1 ? '' : 's'} can currently unlock this diary.` +
+    (vault.staleSnapshots ? ` ${vault.staleSnapshots} older snapshot${vault.staleSnapshots === 1 ? ' is' : 's are'} still waiting to be deleted; this is retried when you next unlock.` : '');
+}
+
+function cleanupMessage() {
+  return vault?.staleSnapshots ? ` ${vault.staleSnapshots} older snapshot${vault.staleSnapshots === 1 ? '' : 's'} could not be deleted yet and will be retried when you next unlock; they can no longer unlock the diary.` : '';
 }
 
 function unlocked(result, message) {
@@ -97,10 +124,11 @@ function unlocked(result, message) {
   stage('ready');
   connect.hidden = true;
   showPasskeys();
-  showStatus(message);
+  showStatus(message + cleanupMessage());
 }
 
 function lockVault() {
+  if (securityDialog.open) securityDialog.close();
   if (vault) vault.lock();
   vault = null;
   delete window.financialDiary;
@@ -323,6 +351,84 @@ addPasskeyButton.addEventListener('click', async () => {
   }
 });
 
+function openSecurityDialog() {
+  if (!vault || saving) return;
+  replacementPhrase = '';
+  newPhraseDisplay.textContent = '';
+  confirmNewPhrase.value = '';
+  removePhrase.value = '';
+  newPhraseConfirmation.hidden = true;
+  securityStatus.hidden = true;
+  showPasskeys();
+  securityDialog.showModal();
+}
+openSecurity.addEventListener('click', openSecurityDialog);
+workspaceSecurity.addEventListener('click', openSecurityDialog);
+closeSecurity.addEventListener('click', () => securityDialog.close());
+securityDialog.addEventListener('cancel', event => { if (saving) event.preventDefault(); });
+securityDialog.addEventListener('close', () => {
+  replacementPhrase = '';
+  newPhraseDisplay.textContent = '';
+  confirmNewPhrase.value = '';
+  removePhrase.value = '';
+});
+
+function securityMessage(message, error = false) {
+  securityStatus.textContent = message;
+  securityStatus.classList.toggle('error', error);
+  securityStatus.hidden = false;
+}
+
+async function changeKeys(action, success) {
+  if (!vault || saving) return;
+  saving = true;
+  setBusy(true);
+  const controls = [removePasskeysButton, newPhraseButton, changePhraseButton, closeSecurity, workspaceLock, workspaceExport, workspaceSecurity, reauthorize];
+  controls.forEach(control => { control.disabled = true; });
+  frame.inert = true;
+  try {
+    await action();
+    showPasskeys();
+    securityMessage(success + cleanupMessage());
+    showStatus(success + cleanupMessage());
+  } catch (error) {
+    securityMessage(error.message || 'The keys could not be changed.', true);
+  } finally {
+    saving = false;
+    setBusy(false);
+    controls.forEach(control => { control.disabled = false; });
+    frame.inert = false;
+  }
+}
+
+removePasskeysButton.addEventListener('click', () => changeKeys(async () => {
+  await vault.removePasskeys(removePhrase.value);
+  removePhrase.value = '';
+}, 'All passkeys were removed and the diary was re-encrypted with a new key. Add a passkey again on devices you trust.'));
+
+newPhraseButton.addEventListener('click', () => {
+  replacementPhrase = generateRecoveryPhrase();
+  newPhraseDisplay.textContent = replacementPhrase;
+  confirmNewPhrase.value = '';
+  newPhraseConfirmation.hidden = false;
+});
+
+changePhraseButton.addEventListener('click', () => {
+  const normalize = value => value.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!replacementPhrase || normalize(confirmNewPhrase.value) !== replacementPhrase) {
+    securityMessage('The confirmation does not match the new phrase.', true);
+    return;
+  }
+  const phrase = replacementPhrase;
+  changeKeys(async () => {
+    await vault.changeRecoveryPhrase(phrase);
+    replacementPhrase = '';
+    newPhraseDisplay.textContent = '';
+    confirmNewPhrase.value = '';
+    newPhraseConfirmation.hidden = true;
+  }, 'Recovery phrase changed. Only the new phrase unlocks the diary now; passkeys were removed. Export a new backup and destroy older ones.');
+});
+
 lockButton.addEventListener('click', () => {
   lockVault();
   stage('unlock');
@@ -335,12 +441,18 @@ openDiary.addEventListener('click', () => {
   async function saveSection(section, entries) {
     if (!vault) throw new Error('The diary is locked.');
     if (saving) throw new Error('A save is already in progress.');
-    if (section === 'personal' ? !entries || typeof entries !== 'object' || Array.isArray(entries) : !Array.isArray(entries)) {
-      throw new TypeError(section === 'personal' ? 'Personal details must be an object.' : 'Records must be a list.');
+    const objectSection = section === 'personal' || section === 'retirement';
+    if (objectSection ? !entries || typeof entries !== 'object' || Array.isArray(entries) : !Array.isArray(entries)) {
+      throw new TypeError(objectSection ? 'This section must be an object.' : 'Records must be a list.');
+    }
+    if (section === 'retirement' && !(Number.isSafeInteger(entries.corpusPaise) && entries.corpusPaise > 0 && /^\d{4}-\d{2}-\d{2}$/.test(entries.savedOn))) {
+      throw new TypeError('The retirement plan is incomplete.');
     }
     const records = vault.getRecords();
     records[section] = structuredClone(entries);
+    records.history = upsertHistory(records.history, netWorthPoint(records));
     saving = true;
+    workspaceSecurity.disabled = true;
     workspaceLock.disabled = true;
     workspaceExport.disabled = true;
     reauthorize.disabled = true;
@@ -349,6 +461,7 @@ openDiary.addEventListener('click', () => {
     try { await vault.save(records); }
     finally {
       saving = false;
+      workspaceSecurity.disabled = false;
       workspaceLock.disabled = false;
       workspaceExport.disabled = false;
       reauthorize.disabled = false;
@@ -376,7 +489,8 @@ openDiary.addEventListener('click', () => {
     saveExpenses: expenses => saveSection('expenses', expenses),
     saveInvestments: investments => saveSection('investments', investments),
     saveLoans: loans => saveSection('loans', loans),
-    savePersonal: personal => saveSection('personal', personal)
+    savePersonal: personal => saveSection('personal', personal),
+    saveRetirement: plan => saveSection('retirement', plan)
   });
   loginPage.hidden = true;
   workspace.hidden = false;
