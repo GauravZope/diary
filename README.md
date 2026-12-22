@@ -3,19 +3,26 @@ Finance diary app
 
 ## Current status
 
-This is a work in progress, not a finished financial diary. The home page can
-check Google sign-in and Drive access once configured, but it does not save
-diary records. The other screens contain fictional preview data. Passkey
-enrolment, recovery, encrypted storage, multi-device conflict handling and
-dashboard connections are not ready. Do not enter real financial or personal
-information.
+The app is feature-complete as an experimental test diary. After Google
+sign-in and Drive permission, the home page can create or unlock an encrypted
+vault with a generated 24-word recovery phrase or, once added, a passkey. The
+diary saves personal details (except payment cards), investments, expenses and
+loans. The dashboard shows estimated investment, loan, EMI and current-month
+expense totals, a partial net worth (saved investments minus loans) and
+allocation/expense breakdowns. PF and NPS use the saved date of birth, and the
+retirement and inflation calculators can use last month's expenses.
+Encrypted backup export and restore to an empty Drive are available.
+Not implemented: multi-device conflict merging, passkey revocation, recovery
+phrase rotation, OCR, retirement progress on the dashboard and a net-worth
+history chart. No independent security review has been performed.
+Do not enter real financial or personal information.
 
-`vault-sync.mjs` is an unintegrated, unreviewed snapshot-sync prototype. It
-detects conflicting or incomplete histories and refuses unconfirmed writes,
-but does not resolve conflicts or protect against an undetectably stale or
-rolled-back Drive listing. It is not enabled in the application.
+`vault-sync.mjs` is an unreviewed snapshot-sync prototype used by the test
+vault. It detects conflicting or incomplete histories and refuses unconfirmed
+writes, but does not resolve conflicts or protect against an undetectably stale
+or rolled-back Drive listing. It is not ready for real data.
 
-## Google sign-in and Drive access check
+## Google sign-in and experimental test vault
 
 These settings are configured in your own Google Cloud project; you do not need
 to share them in chat.
@@ -46,11 +53,36 @@ to share them in chat.
    then visit `https://gauravzope.github.io/diary/`. Sign in first, then choose
    **Connect my Google Drive** and grant the requested permission.
 
-The Drive check requests `drive.appdata`; it lists this app's existing
-encrypted snapshot files, but does not create, read or write a diary. Sign-out
+The app requests `drive.appdata`. You can create an encrypted test vault,
+confirm its generated phrase, and save fictional expenses. Keep the phrase
+securely: Google cannot recover it. You can export an encrypted backup after
+confirming the phrase and restore it only when the target Drive has no diary
+snapshots. Restore creates a new root snapshot with the latest verified
+records; it does not recreate the original Drive history. Backups are limited
+to 10 MiB, must be kept alongside access to
+their recovery phrase, and may remain accessible with older credentials.
+An interrupted restore can have an uncertain outcome; reconnect and check
+before trying again. Conflict resolution, phrase rotation and deleting a
+vault are not supported.
+
+### Passkeys
+
+After unlocking, choose **Add a passkey on this device**. Passkeys use the
+WebAuthn PRF extension to wrap the vault key, so they need a browser and
+authenticator that support PRF (recent Chrome, Edge or Safari with a
+platform or synced passkey); otherwise the app says so and you keep using the
+recovery phrase. Passkeys are bound to `gauravzope.github.io` and do not work
+on other origins such as localhost. A passkey cannot be removed: its wrapped
+key remains in existing snapshots, so treat any passkey you add as permanent
+until key rotation exists. Always keep the recovery phrase. Sign-out
 clears the app's in-memory session, not the Google browser session or previous
 Google consent. To revoke consent, use your Google Account's third-party app
 access settings.
+
+The committed `assets/diary-core.js` browser bundle is generated. Run
+`npm ci` and `npm run build:diary` after changing its source, then commit the
+updated bundle with the source. Its dependency licenses are in
+`assets/THIRD_PARTY_LICENSES.txt`.
 
 The static site uses Google's browser token model, with short-lived access
 tokens in memory. Google's [code model](https://developers.google.com/identity/oauth2/web/guides/use-code-model)

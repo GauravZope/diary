@@ -88,3 +88,78 @@ test('refuses incomplete histories and non-JSON records', async () => {
   await assert.rejects(VaultSync.unlock(drive, phrase), error => error.code === 'conflict');
   await assert.rejects(VaultSync.unlock(drive, generateRecoveryPhrase()), error => error.code === 'unreadable');
 });
+
+test('exports verified encrypted history and restores its latest records to an empty Drive', async () => {
+  const drive = new MemoryDrive(), phrase = generateRecoveryPhrase();
+  const diary = await VaultSync.create(drive, phrase, { expenses: [] });
+  await diary.save({ expenses: ['fictional backup record'] });
+  await assert.rejects(diary.exportBackup(generateRecoveryPhrase()), error => error.code === 'unreadable');
+  const backup = await diary.exportBackup(phrase);
+  assert.equal(backup.snapshots.length, 2);
+  assert.equal(JSON.stringify(backup).includes('fictional backup record'), false);
+  assert.equal(JSON.stringify(backup).includes(phrase), false);
+
+  const destination = new MemoryDrive();
+  await assert.rejects(VaultSync.restore(destination, backup, generateRecoveryPhrase()), error => error.code === 'unreadable');
+  assert.equal(destination.files.size, 0);
+  const restored = await VaultSync.restore(destination, backup, phrase);
+  assert.deepEqual(restored.getRecords(), { expenses: ['fictional backup record'] });
+  assert.equal(destination.files.size, 1);
+  await assert.rejects(VaultSync.restore(destination, backup, phrase), error => error.code === 'exists');
+  restored.lock();
+  assert.deepEqual((await VaultSync.unlock(destination, phrase)).getRecords(), { expenses: ['fictional backup record'] });
+});
+
+test('refuses incomplete backups and stale or changed snapshots without writing', async () => {
+  const drive = new MemoryDrive(), phrase = generateRecoveryPhrase();
+  const diary = await VaultSync.create(drive, phrase, { expenses: [] });
+  await diary.save({ expenses: ['new'] });
+  const backup = await diary.exportBackup(phrase), destination = new MemoryDrive();
+  await assert.rejects(VaultSync.restore(destination, { ...backup, snapshots: backup.snapshots.slice(0, 1) }, phrase), error => error.code === 'conflict');
+  assert.equal(destination.files.size, 0);
+  const stale = await VaultSync.unlock(drive, phrase);
+  await diary.save({ expenses: ['newer'] });
+  await assert.rejects(stale.exportBackup(phrase), error => error.code === 'conflict');
+  const latest = drive.files.get('file-3');
+  latest.recovery.ciphertext = `${latest.recovery.ciphertext[0] === 'A' ? 'B' : 'A'}${latest.recovery.ciphertext.slice(1)}`;
+  await assert.rejects(diary.save({ expenses: ['must not save'] }), error => error.code === 'conflict');
+  await assert.rejects(VaultSync.unlock(drive, phrase), error => error.code === 'unreadable');
+  assert.equal(drive.files.size, 3);
+});
+
+test('reports an ambiguous restore without overwriting existing snapshots on retry', async () => {
+  const phrase = generateRecoveryPhrase();
+  const diary = await VaultSync.create(new MemoryDrive(), phrase, { expenses: ['backup'] });
+  const backup = await diary.exportBackup(phrase), destination = new MemoryDrive();
+  destination.failAfterAppend = true;
+  await assert.rejects(VaultSync.restore(destination, backup, phrase), error => error.code === 'uncertain');
+  await assert.rejects(VaultSync.restore(destination, backup, phrase), error => error.code === 'exists');
+  assert.equal(destination.files.size, 1);
+  assert.deepEqual((await VaultSync.unlock(destination, phrase)).getRecords(), { expenses: ['backup'] });
+});
+
+test('adds a passkey slot and unlocks with matching PRF output only', async () => {
+  const drive = new MemoryDrive(), phrase = generateRecoveryPhrase();
+  const diary = await VaultSync.create(drive, phrase, { expenses: [] });
+  const credentialId = new Uint8Array([1, 2, 3, 4]), prfSalt = new Uint8Array(32).fill(7), output = new Uint8Array(32).fill(9);
+  await diary.addPasskey(credentialId, prfSalt, output);
+  assert.equal(diary.passkeyCount(), 1);
+  await diary.save({ expenses: ['after passkey'] });
+  assert.equal(diary.passkeyCount(), 1);
+  let offered;
+  const unlocked = await VaultSync.unlockWithPasskey(drive, async slots => { offered = slots; return { credentialId, output }; });
+  assert.equal(offered.length, 1);
+  assert.equal(offered[0].credentialId, 'AQIDBA==');
+  assert.deepEqual(unlocked.getRecords(), { expenses: ['after passkey'] });
+  await assert.rejects(
+    VaultSync.unlockWithPasskey(drive, async () => ({ credentialId, output: new Uint8Array(32).fill(1) })),
+    error => error.code === 'unreadable'
+  );
+  await assert.rejects(diary.addPasskey(credentialId, prfSalt, output), error => error.code === 'uncertain' || /already registered/.test(error.message));
+});
+
+test('passkey unlock reports when no passkey is registered', async () => {
+  const drive = new MemoryDrive(), phrase = generateRecoveryPhrase();
+  await VaultSync.create(drive, phrase, { expenses: [] });
+  await assert.rejects(VaultSync.unlockWithPasskey(drive, async () => { throw new Error('should not prompt'); }), error => error.code === 'no-passkey');
+});

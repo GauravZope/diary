@@ -14,7 +14,7 @@ function encodedBytes(value, minimum, maximum = minimum) {
   return length >= minimum && length <= maximum;
 }
 
-function validEnvelope(envelope) {
+export function validEnvelope(envelope) {
   if (!fields(envelope, ['version', 'data', 'recovery', 'passkeys']) || envelope.version !== 1 ||
       !fields(envelope.data, ['iv', 'ciphertext']) ||
       !encodedBytes(envelope.data.iv, 12) || !encodedBytes(envelope.data.ciphertext, 16, Number.MAX_SAFE_INTEGER) ||

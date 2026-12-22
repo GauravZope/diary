@@ -23,6 +23,12 @@
     .status{font-size:12px;line-height:1.6;margin:16px 0;padding:12px 14px;background:#eef5e5;color:#536d4c;border-radius:9px;overflow-wrap:anywhere}
     .status.error{background:#fff4ef;color:#874d36}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}.links a{color:#236d53;font-size:12px}
     .help{border-top:1px solid #e5eee6;margin-top:25px;padding-top:18px;color:#71877a;font-size:11px;line-height:1.7}
+    textarea{width:100%;min-height:86px;padding:10px;border:1px solid #d9e6db;border-radius:9px;font:inherit;resize:vertical}
+    .phrase{padding:12px;background:#fff;border:1px solid #d9e6db;border-radius:9px;overflow-wrap:anywhere;line-height:1.8}
+    .vault-label{display:block;color:#385247;font-weight:700;font-size:12px;margin:12px 0 6px}
+    .workspace-bar{display:flex;align-items:center;gap:12px;padding:8px 16px;background:#155d4c;color:white}
+    .workspace-bar strong{margin-right:auto}.workspace-bar button{width:auto;min-height:36px;margin:0;padding:6px 12px}
+    .workspace-frame{display:block;width:100%;height:calc(100vh - 52px);border:0}
     @media(max-width:720px){.page{display:flex;flex-direction:column}.story{min-height:235px;padding:24px 23px}.story-copy{margin:35px 0 10px}.story h1{font-size:34px}.story-footer{display:none}.right{flex:1;align-items:flex-start;padding:34px 23px}}
   </style>
 </head>
@@ -37,15 +43,64 @@
       <span class="tag">MY FINANCIAL DIARY</span>
       <h2>Welcome to your diary.</h2>
       <p class="sub">Google sign-in and Drive access are separate steps.</p>
-      <p class="notice"><strong>Work in progress.</strong> Diary storage, passkey unlocking, recovery and page connections are not ready. Do not enter real financial or personal data.</p>
+      <p class="notice"><strong>Experimental.</strong> Encryption, passkeys and backup have not been independently security-reviewed, and multi-device conflicts are blocked rather than merged. Use fictional data only.</p>
       <button id="sign-in" class="primary" type="button" disabled>Sign in with Google</button>
       <button id="connect" type="button" hidden>Connect my Google Drive</button>
       <button id="sign-out" type="button" hidden>Sign out</button>
       <p id="status" class="status" role="status" aria-live="polite">Checking configuration…</p>
+      <section id="create-section" hidden aria-labelledby="create-title">
+        <h3 id="create-title">Create a test vault</h3>
+        <p>Save the generated 24-word phrase somewhere safe. Google cannot recover it for you. After creating the vault you can add a passkey for faster unlocking on supported devices.</p>
+        <button id="generate" type="button">Generate recovery phrase</button>
+        <div id="confirmation" hidden>
+          <p class="phrase" id="phrase" aria-label="Recovery phrase"></p>
+          <label class="vault-label" for="confirm-phrase">Re-enter the complete phrase to confirm</label>
+          <textarea id="confirm-phrase" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+          <button id="create-vault" type="button" class="primary">Create encrypted test vault</button>
+        </div>
+        <details>
+          <summary>Restore an encrypted backup instead</summary>
+          <p>Restore is available only when this Drive has no diary snapshots. Keep the backup and its recovery phrase; an interrupted restore needs checking before another attempt.</p>
+          <label class="vault-label" for="restore-file">Encrypted backup file (up to 10 MiB)</label>
+          <input id="restore-file" type="file" accept=".json,application/json">
+          <label class="vault-label" for="restore-phrase">Recovery phrase for this backup</label>
+          <textarea id="restore-phrase" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+          <button id="restore-vault" type="button">Restore backup to empty Drive</button>
+        </details>
+      </section>
+      <section id="unlock-section" hidden aria-labelledby="unlock-title">
+        <h3 id="unlock-title">Unlock your test vault</h3>
+        <button id="unlock-passkey" type="button" class="primary">Unlock with passkey</button>
+        <p>Or use your recovery phrase:</p>
+        <label class="vault-label" for="unlock-phrase">24-word recovery phrase</label>
+        <textarea id="unlock-phrase" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+        <button id="unlock-vault" type="button">Unlock with recovery phrase</button>
+      </section>
+      <section id="vault-ready" hidden>
+        <p>The test vault is unlocked. Personal details, investments, expenses and loans are saved encrypted; the dashboard and calculators use them.</p>
+        <button id="open-diary" type="button" class="primary">Open test diary</button>
+        <button id="add-passkey" type="button">Add a passkey on this device</button>
+        <p id="passkey-status" class="help"></p>
+        <button id="export-vault" type="button">Export encrypted backup</button>
+        <button id="lock-vault" type="button">Lock vault</button>
+      </section>
       <div class="links"><a href="dashboard-preview.html">View dashboard preview</a></div>
-      <p class="help">When implemented, each user's encrypted diary is intended to remain in their own Drive. This page currently does not save or sync records.</p>
+      <p class="help">The test vault is stored in your own Drive application-data folder, which is not a backup. Export an encrypted backup and keep its recovery phrase separately.</p>
     </div></main>
   </div>
+  <section id="workspace" hidden aria-label="Test diary">
+    <div class="workspace-bar"><strong>Experimental diary · fictional data only</strong><button id="workspace-export" type="button">Export backup</button><button id="reauthorize" type="button">Reconnect Drive</button><button id="workspace-lock" type="button">Lock diary</button></div>
+    <iframe id="diary-frame" class="workspace-frame" title="My Financial Diary"></iframe>
+  </section>
+  <dialog id="export-dialog" aria-labelledby="export-title">
+    <h3 id="export-title">Export encrypted backup</h3>
+    <p>The file contains encrypted snapshots, not your recovery phrase. Keep both separately and safely. Older backups can remain accessible with their original credentials.</p>
+    <label class="vault-label" for="export-phrase">Confirm your recovery phrase</label>
+    <textarea id="export-phrase" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+    <p id="export-status" class="status" role="alert" hidden></p>
+    <button id="download-backup" type="button" class="primary">Download encrypted backup</button>
+    <button id="cancel-export" type="button">Cancel</button>
+  </dialog>
   <script type="module" src="app-entry.mjs"></script>
 </body>
 </html>

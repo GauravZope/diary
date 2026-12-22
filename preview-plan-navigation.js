@@ -55,6 +55,12 @@
   const spacePages=[['dashboard-preview.html','Dashboard'],['personal-details-preview.html','Personal details'],['investment-preview.html','Investments'],['expense-preview.html','Expenses'],['loan-preview.html','Loans']];
   if(spaceSection)for(const item of spaceSection.querySelectorAll('.nav-item')){
     const match=spacePages.find(([,label])=>item.textContent.trim().endsWith(label));
+    if(match&&item.tagName==='DIV'&&!item.classList.contains('active')){
+      const link=document.createElement('a');link.href=match[0];link.className=item.className+' plan-preview-link';link.innerHTML=item.innerHTML;item.replaceWith(link);
+    }
+  }
+  if(spaceSection)for(const item of spaceSection.querySelectorAll('.nav-item')){
+    const match=spacePages.find(([,label])=>item.textContent.trim().endsWith(label));
     const link=document.createElement(match?'a':'span');link.textContent=match?match[1]:item.textContent.trim().replace(/^\S+\s*/, '');
     if(match)link.href=match[0];if(item.getAttribute('aria-current'))link.setAttribute('aria-current','page');space.append(link);
   }
@@ -127,7 +133,23 @@
       name.textContent='Account unavailable';status.textContent=error.message||'Could not initialise Google sign-in.';signIn.hidden=false;
     }
   }
-  if(window.previewSession)setupAccount();
+  let diary=null;
+  if(window.parent!==window)try {
+    if(window.parent.location.origin===location.origin)diary=window.parent.financialDiary || null;
+  } catch(error) { if(error.name!=='SecurityError')throw error; }
+  if(diary){
+    const user=diary.getUser();
+    accountButton.textContent=(user.name||user.email||'?').trim().charAt(0).toLocaleUpperCase();
+    name.textContent=user.name||'Google account';
+    email.textContent=user.email||'Email unavailable';
+    status.textContent='Experimental test diary. Use fictional information only.';
+    signOut.hidden=false;
+    signOut.addEventListener('click',()=>{
+      try { diary.signOut(); }
+      catch(error) { status.textContent=error.message||'Could not sign out.'; }
+    });
+  }
+  else if(window.previewSession)setupAccount();
   else {
     const script=document.createElement('script');script.src='preview-session.js';
     script.onload=setupAccount;

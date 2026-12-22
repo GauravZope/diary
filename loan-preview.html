@@ -28,7 +28,7 @@
       <div class="intro"><div><div class="eyebrow">YOUR BORROWING OVERVIEW</div><h1>A clearer path forward.</h1><p class="sub">Understand what you owe and explore the road ahead.</p></div><button class="btn" type="button" id="privacy" aria-pressed="false">◉ &nbsp; Show amounts</button></div>
       <div class="notice"><strong>Interactive design preview.</strong> Use fictional figures only. Changes last until refresh; no data is saved or paid. Past and future EMIs use simplified assumptions and may differ from your lender’s records.</div>
       <div class="top-grid">
-        <section class="card hero"><div class="label">Total outstanding principal</div><div class="amount sensitive" id="total-outstanding">₹ ••••••</div><div class="muted">Across your sample loans</div><div class="progress" aria-hidden="true"><span id="paid-bar" style="width:0"></span></div><div class="progress-meta"><span id="paid-label">Principal paid · hidden</span><span id="total-label">Disbursed · hidden</span></div></section>
+        <section class="card hero"><div class="label">Total outstanding principal</div><div class="amount sensitive" id="total-outstanding">₹ ••••••</div><div class="muted" id="outstanding-scope">Across your sample loans</div><div class="progress" aria-hidden="true"><span id="paid-bar" style="width:0"></span></div><div class="progress-meta"><span id="paid-label">Principal paid · hidden</span><span id="total-label">Disbursed · hidden</span></div></section>
         <section class="card"><div class="label">Total monthly EMI</div><div class="amount sensitive" id="total-emi">₹ ••••••</div><div class="muted">Combined scheduled payments</div></section>
         <section class="card"><div class="label">Loans in this view</div><div class="amount" id="loan-count">2</div><div class="muted">Select a loan to explore prepayment</div></section>
       </div>
@@ -69,7 +69,9 @@
     <div class="form-grid"><div><label for="disbursement-date">Disbursement date</label><input id="disbursement-date" type="date" required></div><div><label for="disbursement-amount">Amount (₹)</label><input id="disbursement-amount" type="number" min="0.01" step="0.01" required></div></div>
     <p class="help">The date must be on or after the selected loan’s current snapshot and no later than today.</p><p class="form-error" id="disbursement-error" role="alert"></p><div class="form-actions"><button class="btn" id="cancel-disbursement" type="button">Cancel</button><button class="btn primary" type="submit">Add to preview</button></div><div class="toast" id="disbursement-toast" role="status" aria-live="polite"></div>
   </form></dialog>
-  <script>
+  <script type="module">
+    import { estimateLoan as estimate, firstDue, loanSnapshot } from './loan-math.mjs';
+    const snapshot=(loan,asOf=today())=>loanSnapshot(loan,asOf);
     const money = new Intl.NumberFormat('en-IN', {style:'currency',currency:'INR',maximumFractionDigits:0});
     const dateFormat = new Intl.DateTimeFormat('en-IN',{day:'2-digit',month:'short',year:'numeric'});
     function isoDate(date) {
@@ -80,11 +82,34 @@
       const [y,m,d]=value.split('-').map(Number);
       return new Date(y,m-1,d);
     }
-    const loans = [
+    let diary=null;
+    if(window.parent!==window)try {
+      if(window.parent.location.origin===location.origin)diary=window.parent.financialDiary||null;
+    } catch(error) { if(error.name!=='SecurityError')throw error; }
+    const loans = diary ? diary.getRecords().loans : [
       {account:'LOAN-00001234',nickname:'Home loan',type:'Home loan',branch:'Central branch',start:'2022-01-05',sanctioned:2500000,disbursed:2500000,balance:1825000,emi:24000,rate:8.5,day:5,anchor:today(),events:[],archive:[],confirmed:[]},
       {account:'LOAN-00005678',nickname:'Car loan',type:'Car loan',branch:'City branch',start:'2024-06-10',sanctioned:600000,disbursed:600000,balance:325000,emi:12500,rate:9,day:10,anchor:today(),events:[],archive:[],confirmed:[]}
     ];
-    let visible = false, mode = 'once', editingIndex = null;
+    if(!Array.isArray(loans))throw new Error('The saved loan records are invalid.');
+    let visible = false, mode = 'once', editingIndex = null, savingLoans = false;
+    if(diary){
+      document.getElementById('outstanding-scope').textContent='Across your saved loans';
+      document.querySelector('main > .notice').textContent='Experimental test diary. Loans are encrypted and saved to Drive; use fictional data only. Past and future EMIs use simplified assumptions and may differ from your lender’s records.';
+      document.querySelector('#loan-dialog .notice').textContent='Saved to your encrypted test diary. Rates and EMIs entered now apply to future estimates, not previously calculated history.';
+      document.querySelector('#disbursement-dialog .notice').textContent='Saved to your encrypted test diary. Adds to principal using simplified monthly interest; lender-specific rules are not modelled.';
+      document.querySelector('#loan-form button[type=submit]').textContent='Save loan';
+      document.querySelector('#disbursement-form button[type=submit]').textContent='Save disbursement';
+      document.querySelector('.foot').firstChild.textContent='Experimental test diary · Estimates are not financial advice. Monthly reducing-balance approach: ';
+    }
+    async function persist(next, form, errorElement) {
+      if(!diary){loans.splice(0,loans.length,...next);return true;}
+      savingLoans=true;if(form)form.inert=true;document.body.setAttribute('aria-busy','true');
+      try { await diary.saveLoans(next); loans.splice(0,loans.length,...next); return true; }
+      catch(error) { const message=error.message||'Loans could not be saved.'; if(errorElement)errorElement.textContent=message; else { $('toast').textContent=message; } return false; }
+      finally { savingLoans=false;if(form)form.inert=false;document.body.removeAttribute('aria-busy'); }
+    }
+    ['loan-dialog','disbursement-dialog'].forEach(id=>document.getElementById(id).addEventListener('cancel',event=>{if(savingLoans)event.preventDefault();}));
+    window.addEventListener('beforeunload',event=>{if(savingLoans){event.preventDefault();event.returnValue='';}});
     const $ = id => document.getElementById(id);
     let toastTimer;
     document.querySelectorAll('#loan-form input:not([readonly]), #disbursement-form input, #surplus').forEach(input => {
@@ -104,10 +129,6 @@
       });
       wrapper.append(copy);
     });
-    function firstDue(loan) {
-      const start=parseDate(loan.start);
-      return new Date(start.getFullYear(),start.getMonth()+1,loan.day);
-    }
     function nextDate(loan) {
       const now = parseDate(today());
       const next = new Date(now.getFullYear(),now.getMonth(),loan.day);
@@ -119,51 +140,6 @@
     function dueDate(loan, months) {
       const next = nextDate(loan);
       return new Date(next.getFullYear(),next.getMonth()+months-1,loan.day);
-    }
-    function snapshot(loan, asOf=today()) {
-      let balance=loan.balance, disbursed=loan.disbursed, due=firstDue(loan), eventIndex=0;
-      const events=[...(loan.events || [])].sort((a,b)=>a.date.localeCompare(b.date));
-      const history=[...(loan.archive || [])];
-      let count=0;
-      while(isoDate(due)<loan.anchor) {
-        due=new Date(due.getFullYear(),due.getMonth()+1,loan.day);
-        if(++count>1200)return {error:'History exceeds the 1,200-month preview limit.'};
-      }
-      while(isoDate(due)<asOf) {
-        const dueISO=isoDate(due);
-        while(eventIndex<events.length && events[eventIndex].date<=dueISO) {
-          const event=events[eventIndex++];
-          balance+=event.amount;disbursed+=event.amount;history.push({kind:'disbursement',...event});
-        }
-        if(balance>0.0001) {
-          const charge=balance*loan.rate/1200;
-          const payment=Math.min(loan.emi,balance+charge);
-          balance=Math.max(0,balance+charge-payment);
-          history.push({kind:'emi',date:dueISO,amount:payment,confirmed:(loan.confirmedBefore && dueISO<loan.confirmedBefore) || (loan.confirmed || []).includes(dueISO)});
-        }
-        due=new Date(due.getFullYear(),due.getMonth()+1,loan.day);
-        if(++count>1200)return {error:'History exceeds the 1,200-month preview limit.'};
-      }
-      while(eventIndex<events.length && events[eventIndex].date<=asOf) {
-        const event=events[eventIndex++];
-        balance+=event.amount;disbursed+=event.amount;history.push({kind:'disbursement',...event});
-      }
-      return {balance,disbursed,history};
-    }
-    function estimate(loan, lump = 0, extra = 0) {
-      let principal = loan.balance-lump, interest = 0, months = 0;
-      if (principal < -0.0001) return {error:'Extra payment cannot exceed the outstanding principal.'};
-      if (principal <= 0.0001) return {months:0, interest:0};
-      const monthlyRate = loan.rate / 1200, payment = loan.emi + extra;
-      if (payment <= principal * monthlyRate) return {error:'Payment must be greater than monthly interest to reduce the balance.'};
-      while (principal > 0.0001 && months < 1200) {
-        const charge = principal*monthlyRate;
-        interest += charge;
-        principal = Math.max(0,principal+charge-payment);
-        months++;
-      }
-      if (principal > 0.0001) return {error:'Estimated tenure exceeds the preview limit of 1,200 months.'};
-      return {months,interest};
     }
     function duration(n) {
       if (n === 0) return 'Paid off';
@@ -200,10 +176,19 @@
       const select=$('scenario-loan');select.replaceChildren();
       loans.forEach((loan,index)=>{const option=document.createElement('option');option.value=index;option.textContent=`${loan.nickname} · •••• ${loan.account.slice(-4)}`;select.append(option);});
       select.value=Number(selected)<loans.length ? selected : '0';
+      const empty=loans.length===0;
+      $('add-disbursement').disabled=empty;$('scenario-loan').disabled=empty;$('surplus').disabled=empty;$('surplus-slider').disabled=empty;
+      if(empty){
+        const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=6;cell.textContent='No loans yet. Choose “Add loan” to record one.';row.append(cell);rows.append(row);
+        $('impact-error').hidden=false;$('impact-values').hidden=true;$('impact-error').textContent='Add a loan to explore prepayment.';
+        $('history-list').textContent='No loans recorded.';
+        return;
+      }
       renderScenario();
       renderHistory();
     }
     function renderScenario() {
+      if(!loans.length)return;
       const loan=currentLoan(loans[Number($('scenario-loan').value)]);
       const value=Number($('surplus').value);
       $('surplus-slider').max=Math.max(1,Math.ceil(loan.balance));
@@ -218,6 +203,7 @@
       $('interest-saved').textContent=masked(Math.max(0,base.interest-result.interest));
     }
     function renderHistory() {
+      if(!loans.length)return;
       const loan=loans[Number($('scenario-loan').value)], state=snapshot(loan), container=$('history-list');
       container.replaceChildren();
       if(state.error) { container.textContent=state.error; return; }
@@ -235,11 +221,14 @@
         if(record.kind==='emi' && !record.confirmed) {
           const confirm=document.createElement('button');confirm.type='button';confirm.className='link';confirm.textContent='Confirm';
           confirm.setAttribute('aria-label',`Confirm EMI for ${dateFormat.format(parseDate(record.date))}`);
-          confirm.addEventListener('click',()=>{
-            const archived=loan.archive.find(item=>item.kind==='emi' && item.date===record.date);
+          confirm.addEventListener('click',async()=>{
+            if(savingLoans)return;
+            const next=structuredClone(loans), index=Number($('scenario-loan').value), target=next[index];
+            const archived=target.archive.find(item=>item.kind==='emi' && item.date===record.date);
             if(archived) archived.confirmed=true;
-            else if(!loan.confirmed.includes(record.date))loan.confirmed.push(record.date);
-            renderHistory();
+            else if(!target.confirmed.includes(record.date))target.confirmed.push(record.date);
+            confirm.disabled=true;
+            if(await persist(next,null,null))renderHistory();else confirm.disabled=false;
           });
           row.append(confirm);
         }
@@ -286,25 +275,29 @@
     $('close-dialog').addEventListener('click',()=>$('loan-dialog').close());
     $('cancel').addEventListener('click',()=>$('loan-dialog').close());
     $('loan-form').addEventListener('input',updateFormProjection);
-    $('loan-form').addEventListener('submit',event=>{
-      event.preventDefault();const loan=formLoan();
+    $('loan-form').addEventListener('submit',async event=>{
+      event.preventDefault();if(savingLoans)return;const loan=formLoan();
       if (!loan.account || !loan.nickname) {$('form-error').textContent='Enter an account number and nickname.';return;}
       if (loan.start>today()) {$('form-error').textContent='The preview supports loans starting today or earlier.';return;}
       if(editingIndex===null && loan.start<today() && !$('past-paid').value) {$('form-error').textContent='Please indicate whether previous EMIs were paid.';return;}
+      let next;
       if(editingIndex===null) {
         const fromHistory=loan.start<today() && $('past-paid').value==='yes';
         const newLoan={...loan,anchor:fromHistory?loan.start:today(),balance:fromHistory?loan.disbursed:loan.balance,events:[],archive:[],confirmed:[],confirmedBefore:fromHistory?today():null};
         const history=snapshot(newLoan);
         if(history.error){$('form-error').textContent=history.error;return;}
-        loans.push(newLoan);
+        next=[...structuredClone(loans),newLoan];
       } else {
         const state=snapshot(loans[editingIndex]);
         if(state.error){$('form-error').textContent=state.error;return;}
-        loans[editingIndex]={...loan,anchor:today(),events:[],archive:state.history,confirmed:[],confirmedBefore:null};
+        next=structuredClone(loans);
+        next[editingIndex]={...loan,anchor:today(),events:[],archive:state.history,confirmed:[],confirmedBefore:null};
       }
+      if(!(await persist(next,$('loan-form'),$('form-error'))))return;
       $('loan-dialog').close();render();
     });
     $('add-disbursement').addEventListener('click',()=>{
+      if(!loans.length)return;
       const loan=loans[Number($('scenario-loan').value)];
       $('disbursement-form').reset();$('disbursement-error').textContent='';
       $('disbursement-date').min=loan.anchor;$('disbursement-date').max=today();$('disbursement-date').value=today();
@@ -312,13 +305,14 @@
     });
     $('close-disbursement').addEventListener('click',()=>$('disbursement-dialog').close());
     $('cancel-disbursement').addEventListener('click',()=>$('disbursement-dialog').close());
-    $('disbursement-form').addEventListener('submit',event=>{
-      event.preventDefault();
+    $('disbursement-form').addEventListener('submit',async event=>{
+      event.preventDefault();if(savingLoans)return;
       const loan=loans[Number($('scenario-loan').value)], date=$('disbursement-date').value, amount=Number($('disbursement-amount').value);
       if(date<loan.anchor || date>today() || !Number.isFinite(amount) || amount<=0) {
         $('disbursement-error').textContent='Enter a positive amount and a date from the current snapshot through today.';return;
       }
-      loan.events.push({date,amount});
+      const next=structuredClone(loans);next[Number($('scenario-loan').value)].events.push({date,amount});
+      if(!(await persist(next,$('disbursement-form'),$('disbursement-error'))))return;
       $('disbursement-dialog').close();render();
     });
     let displayedDay=today();

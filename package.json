@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build:vault": "esbuild vault-crypto.mjs --bundle --format=esm --platform=browser --outfile=assets/vault-crypto.js",
+    "build:diary": "esbuild diary-core.mjs --bundle --format=esm --platform=browser --banner:js='/*! Third-party licenses: see THIRD_PARTY_LICENSES.txt */' --outfile=assets/diary-core.js",
     "test": "node --test"
   },
   "dependencies": {

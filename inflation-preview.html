@@ -28,7 +28,7 @@
         <section class="card" aria-labelledby="assumptions-title"><h2 id="assumptions-title">Your assumptions</h2><p class="subtitle">Move a slider or enter a value to explore a scenario.</p>
           <div class="control"><div class="control-head"><label for="expense">Current monthly expenses</label><div class="field" id="expense-field" hidden><input id="expense" type="number" min="0" max="10000000" step="1" value="50000" inputmode="numeric" aria-describedby="expense-help"><button type="button" class="copy" data-copy="expense" aria-label="Copy current monthly expenses" title="Copy current monthly expenses">⧉</button></div></div>
             <div class="hidden-amount" id="expense-hidden">₹ •••••• &nbsp; · &nbsp; Show amounts to adjust your expense.</div>
-            <div id="expense-controls" hidden><input class="range" id="expense-slider" type="range" min="0" max="10000000" step="1" value="50000" aria-label="Current monthly expenses slider"><div class="scale"><span>₹0</span><span>₹1,00,00,000</span></div></div><p class="helper" id="expense-help">An illustrative monthly amount; not linked to the expense screen.</p>
+            <div id="expense-controls" hidden><input class="range" id="expense-slider" type="range" min="0" max="10000000" step="1" value="50000" aria-label="Current monthly expenses slider"><div class="scale"><span>₹0</span><span>₹1,00,00,000</span></div></div><p class="helper" id="expense-help">An illustrative monthly amount; not linked to the expense screen.</p><button class="btn" id="use-last-expenses" type="button" hidden>Use last month's recorded expenses</button><p class="helper" id="expense-prefill-status" role="status"></p>
           </div>
           <div class="control"><div class="control-head"><label for="rate">Expected annual inflation (%)</label><div class="field"><input id="rate" type="number" min="0" max="100" step="0.1" value="6" inputmode="decimal"><button type="button" class="copy" data-copy="rate" aria-label="Copy inflation rate" title="Copy inflation rate">⧉</button></div></div><input class="range" id="rate-slider" type="range" min="0" max="100" step="0.1" value="6" aria-label="Annual inflation rate slider"><div class="scale"><span>0%</span><span>100%</span></div><p class="helper">An assumption, not a forecast of the actual inflation rate.</p></div>
           <div class="control"><div class="control-head"><label for="years">Time period (years)</label><div class="field"><input id="years" type="number" min="0" max="60" step="1" value="10" inputmode="numeric"><button type="button" class="copy" data-copy="years" aria-label="Copy time period" title="Copy time period">⧉</button></div></div><input class="range" id="years-slider" type="range" min="0" max="60" step="1" value="10" aria-label="Time period in years slider"><div class="scale"><span>0 years</span><span>60 years</span></div><p class="period-label" id="period-label">10 years</p></div>
@@ -91,6 +91,7 @@
     }));
     update();
   </script>
+  <script src="previous-expense-prefill.js"></script>
   <script src="preview-plan-navigation.js"></script>
 </body>
 </html>

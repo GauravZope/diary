@@ -4,9 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My Financial Diary — Dashboard Preview</title>
+  <script>
+    if(window.parent!==window)try {
+      if(window.parent.location.origin===location.origin && window.parent.financialDiary)document.documentElement.classList.add('diary-pending');
+    } catch(error) { if(error.name!=='SecurityError')throw error; }
+  </script>
   <style>
     :root{color-scheme:light;--ink:#172b28;--muted:#778783;--green:#146a55;--line:#e6eeea;--bg:#f4f7f4;--lime:#d8f17d}
-    *{box-sizing:border-box}
+    *{box-sizing:border-box}[hidden]{display:none!important}
+    .diary-pending .sensitive,.diary-pending .charts,.diary-pending .bottom{visibility:hidden}
     body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
     button{font:inherit}
     .shell{max-width:1600px;margin:auto;display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
@@ -120,6 +126,99 @@
       toggle.textContent = visible ? '◉ \u00a0 Hide amounts' : '◉ \u00a0 Show amounts';
       toggle.setAttribute('aria-pressed', String(visible));
     });
+  </script>
+  <script type="module">
+    import { summarizeDashboard } from './dashboard-summary.mjs';
+    import { currentInvestmentPaise } from './investment-math.mjs';
+    import { isoDate, loanTotalsPaise } from './loan-math.mjs';
+    let diary=null;
+    if(window.parent!==window)try {
+      if(window.parent.location.origin===location.origin)diary=window.parent.financialDiary || null;
+    } catch(error) { if(error.name!=='SecurityError')throw error; }
+    if(diary){
+      const notice=document.querySelector('.demo'),cards=[...document.querySelectorAll('.overview > .card')];
+      const money=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0});
+      const shown=()=>document.getElementById('toggle').getAttribute('aria-pressed')==='true';
+      const setAmount=(element,paise)=>{
+        element.dataset.value=paise===null?'—':money.format(paise/100);
+        element.dataset.hidden=paise===null?'—':'₹ ••••••';
+        element.textContent=shown()?element.dataset.value:element.dataset.hidden;
+      };
+      const colours=['#26765c','#9cca84','#dbecb0','#5d9c7c','#c6deb0','#edf3ea'];
+      const drawDonut=(card,parts,emptyText)=>{
+        const total=parts.reduce((sum,part)=>sum+part.paise,0);
+        const body=card.querySelector('.chart-body');
+        if(!total){body.replaceChildren(Object.assign(document.createElement('p'),{className:'chart-sub',textContent:emptyText}));return;}
+        let at=0;
+        const stops=parts.map((part,index)=>{const from=at;at+=part.paise/total*100;return `${colours[index%colours.length]} ${from}% ${index===parts.length-1?100:at}%`;});
+        card.querySelector('.donut').style.background=`conic-gradient(${stops.join(',')})`;
+        card.querySelector('.donut').setAttribute('role','img');
+        card.querySelector('.donut').setAttribute('aria-label',parts.map(part=>`${part.label} ${Math.round(part.paise/total*100)}%`).join(', '));
+        card.querySelector('.legend').replaceChildren(...parts.map((part,index)=>{
+          const item=document.createElement('span'),dot=document.createElement('i');
+          dot.className='dot';dot.style.background=colours[index%colours.length];
+          item.append(dot,`${part.label} · ${Math.round(part.paise/total*100)}%`);
+          return item;
+        }));
+      };
+      const topParts=(map,limit)=>{
+        const sorted=[...map].map(([label,paise])=>({label,paise})).filter(part=>part.paise>0).sort((a,b)=>b.paise-a.paise);
+        if(sorted.length<=limit)return sorted;
+        return [...sorted.slice(0,limit-1),{label:'Other',paise:sorted.slice(limit-1).reduce((sum,part)=>sum+part.paise,0)}];
+      };
+      notice.textContent='Experimental test diary · Totals are estimates calculated from your saved entries. Use fictional data only.';
+      document.querySelector('.foot').textContent='Experimental test diary · Estimates only, not financial advice.';
+      document.querySelectorAll('.section-heading span')[0].textContent='From your saved entries';
+      try {
+        const records=diary.getRecords(),now=new Date();
+        const month=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+        const today=new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())),asOf=isoDate(now);
+        const investments=records.investments.map(item=>{let currentPaise=null;try{currentPaise=currentInvestmentPaise(item,today);}catch{}return {item,currentPaise};});
+        const loans=records.loans.map(loan=>{try{return loanTotalsPaise(loan,asOf);}catch{return {outstandingPaise:null,monthlyEmiPaise:null};}});
+        const known=list=>list.filter(entry=>entry.outstandingPaise!==null);
+        const knownInvestments=investments.filter(entry=>entry.currentPaise!==null);
+        const summary=summarizeDashboard({investments:knownInvestments,loans:known(loans),expenses:records.expenses},month);
+        const skippedInvestments=investments.length-knownInvestments.length,skippedLoans=loans.length-known(loans).length;
+        cards[0].querySelector('.card-top span').textContent='Partial net worth';
+        const net=summary.partialNetWorth;
+        const netAmount=cards[0].querySelector('.amount');
+        netAmount.dataset.value=(net<0?'−':'')+money.format(Math.abs(net)/100);netAmount.dataset.hidden='₹ ••••••';netAmount.textContent=shown()?netAmount.dataset.value:netAmount.dataset.hidden;
+        cards[0].querySelector('.hint').textContent=skippedInvestments||skippedLoans?'Excludes entries that could not be calculated, property and other assets':'Saved investments minus loans; excludes property and other assets';
+        setAmount(cards[1].querySelector('.amount'),summary.investmentValue);
+        cards[1].querySelector('.hint').textContent=skippedInvestments?`${knownInvestments.length} estimated · ${skippedInvestments} not calculable`:`${investments.length} investment${investments.length===1?'':'s'} · estimated today`;
+        setAmount(cards[2].querySelector('.amount'),summary.monthlyExpenses);
+        cards[2].querySelector('.hint').textContent='Saved expenses this month';
+        setAmount(cards[3].querySelector('.amount'),summary.loanValue);
+        cards[3].querySelector('.hint').textContent=skippedLoans?`${skippedLoans} loan${skippedLoans===1?'':'s'} could not be calculated`:`${loans.length} loan${loans.length===1?'':'s'} · estimated today`;
+        setAmount(cards[4].querySelector('.amount'),summary.monthlyEmi);
+        cards[4].querySelector('.hint').textContent='Loans with an outstanding balance';
+        const retirement=cards[5].querySelector('.amount');
+        retirement.dataset.value='—';retirement.dataset.hidden='—';retirement.textContent='—';
+        retirement.classList.remove('sensitive');
+        cards[5].querySelector('.hint').innerHTML='Use the <b>Retirement corpus</b> planner';
+        const allocation=new Map();
+        knownInvestments.forEach(entry=>allocation.set(entry.item.type,(allocation.get(entry.item.type)||0)+entry.currentPaise));
+        const charts=[...document.querySelectorAll('.charts > .card')];
+        charts[0].querySelector('.chart-sub').textContent='Estimated current value by type';
+        drawDonut(charts[0],topParts(allocation,6),'Add investments to see your allocation.');
+        const spending=new Map();
+        records.expenses.filter(entry=>entry.date.startsWith(`${month}-`)).forEach(entry=>{const key=entry.name.trim().slice(0,24)||'Unnamed';spending.set(key,(spending.get(key)||0)+entry.paise);});
+        charts[1].querySelector('.chart-sub').textContent='This month, by expense name';
+        drawDonut(charts[1],topParts(spending,4),'No expenses saved for this month.');
+        charts[2].hidden=true;
+        document.querySelector('.charts').style.gridTemplateColumns='1fr 1fr';
+        const bottom=[...document.querySelectorAll('.bottom > .card')];
+        bottom[0].hidden=true;
+        document.querySelector('.bottom').style.gridTemplateColumns='1fr';
+        const rows=bottom[1].querySelectorAll('.row strong');
+        setAmount(rows[0],summary.monthlyEmi);setAmount(rows[1],summary.monthlyExpenses);
+      } catch(error) {
+        document.querySelectorAll('.sensitive').forEach(element=>{element.dataset.value='—';element.dataset.hidden='—';element.textContent='—';});
+        document.querySelectorAll('.section-heading,.charts,.bottom').forEach(element=>element.hidden=true);
+        notice.textContent=`Could not calculate the dashboard: ${error.message}`;
+      }
+      document.documentElement.classList.remove('diary-pending');
+    }
   </script>
   <script src="preview-plan-navigation.js"></script>
 </body>

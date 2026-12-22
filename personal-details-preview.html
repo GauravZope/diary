@@ -17,7 +17,7 @@
     .side-note{margin-top:auto;background:#f2f7f2;border-radius:13px;padding:16px;color:#60756b;font-size:11px}.side-note strong{display:block;color:#2b574b;font-size:12px;margin-bottom:4px}
     main{min-width:0;padding:27px 38px 55px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding-bottom:22px}
     .crumb{color:#75877e;font-size:12px}.crumb b{color:#36544a;font-weight:600}.profile{display:flex;align-items:center;gap:10px;color:#425b53;font-size:12px;font-weight:600}
-    .avatar{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#dfede2;color:#306450;font-weight:700}
+    [hidden]{display:none!important}.avatar{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#dfede2;color:#306450;font-weight:700}
     .intro{display:flex;align-items:end;justify-content:space-between;gap:20px;margin:30px 0 23px}.eyebrow{font-size:10px;letter-spacing:1.6px;font-weight:750;color:#67897a;text-transform:uppercase}
     h1{font-size:29px;letter-spacing:-1.1px;line-height:1.2;margin:7px 0 6px}.sub{color:#6e8178;margin:0;font-size:13px}
     .preview-tag{background:#e8f4e7;color:#386b4d;border-radius:99px;padding:7px 12px;font-size:11px;font-weight:700;white-space:nowrap}
@@ -181,6 +181,20 @@
   </dialog>
   <script src="preview-session.js"></script>
   <script>
+    let diary = null;
+    if (window.parent !== window) try {
+      if (window.parent.location.origin === location.origin) diary = window.parent.financialDiary || null;
+    } catch (error) { if (error.name !== 'SecurityError') throw error; }
+    if (diary) {
+      const notice = document.querySelector('main > .notice');
+      notice.replaceChildren('Experimental test diary. Personal details are encrypted and saved to Drive when you choose Done in any section; payment cards are not stored. Use fictional information only. Copying places data on your device’s clipboard. ', notice.querySelector('.copy-styles'));
+      document.querySelector('.preview-tag').textContent = '✦ Test diary';
+      document.querySelector('.foot').textContent = 'Experimental test diary · Saved details are encrypted in your Drive application-data folder.';
+      document.getElementById('cards').hidden = true;
+      document.querySelector('a[href="#cards"]').hidden = true;
+    }
+    let savingPersonal = false;
+    window.addEventListener('beforeunload', event => { if (savingPersonal) { event.preventDefault(); event.returnValue = ''; } });
     const ocrDialog = document.getElementById('ocr-dialog');
     document.getElementById('close-ocr').addEventListener('click', () => ocrDialog.close());
     const toast = document.querySelector('.toast');
@@ -274,17 +288,27 @@
         actions.append(scan);
       }
       section.insertBefore(actions, section.querySelector('.content'));
-      button.addEventListener('click', () => {
+      button.addEventListener('click', async () => {
+        if (savingPersonal) return;
         const editing = section.dataset.editing !== 'true';
         if (!editing && section.id === 'personal') {
           const value = document.getElementById('dob').value.trim();
           if (value && !previewSession.parseDob(value)) { announce('Enter a valid past date of birth in DD/MM/YYYY format'); return; }
-          try { previewSession.writeDob(value); }
-          catch { announce('Could not share date of birth: browser session storage is unavailable'); return; }
+          if (!diary) {
+            try { previewSession.writeDob(value); }
+            catch { announce('Could not share date of birth: browser session storage is unavailable'); return; }
+          }
+        }
+        if (!editing && diary) {
+          savingPersonal = true;
+          section.inert = true;
+          try { await diary.savePersonal(collectPersonal()); }
+          catch (error) { announce(error.message || 'Personal details could not be saved.'); return; }
+          finally { savingPersonal = false; section.inert = false; }
         }
         section.open = true;
         setEditing(section, editing);
-        if (!editing) announce(section.id === 'personal' ? 'Date of birth shared for this tab session' : 'Preview changes remain until refresh');
+        if (!editing) announce(diary ? 'Saved to your encrypted diary' : section.id === 'personal' ? 'Date of birth shared for this tab session' : 'Preview changes remain until refresh');
       });
       setEditing(section, false);
     });
@@ -295,6 +319,11 @@
     let sequence = 1;
     document.querySelectorAll('[data-repeat]').forEach(button => {
       button.addEventListener('click', () => {
+        repeatEntry(button);
+        setEditing(button.closest('.section'), true);
+      });
+    });
+    function repeatEntry(button) {
         const section = button.closest('.section');
         const first = section.querySelector(`.${button.dataset.repeat}`);
         const clone = first.cloneNode(true);
@@ -314,9 +343,8 @@
         if (heading) heading.textContent = `Important address ${String(section.querySelectorAll('.address-entry').length + 1).padStart(2, '0')}`;
         button.before(clone);
         addCopyControls(clone);
-        setEditing(section, true);
-      });
-    });
+        setEditing(section, section.dataset.editing === 'true');
+    }
 
     const marital = document.getElementById('marital');
     function updateSpouse() { document.getElementById('spouse-field').hidden = marital.value !== 'Married'; }
@@ -364,12 +392,57 @@
       const parsed = previewSession.parseDob(dob.value);
       document.getElementById('age').value = parsed ? parsed.age : '';
     });
-    try { dob.value = previewSession.readDob(); dob.dispatchEvent(new Event('input')); }
+    try { dob.value = diary ? '' : previewSession.readDob(); dob.dispatchEvent(new Event('input')); }
     catch { announce('Could not read date of birth: browser session storage is unavailable'); }
     window.addEventListener('preview-dob-changed', () => {
+      if (diary) return;
       try { dob.value = previewSession.readDob(); dob.dispatchEvent(new Event('input')); }
       catch { announce('Could not read date of birth: browser session storage is unavailable'); }
     });
+    const repeatGroups = ['employment-entry', 'address-entry'];
+    function controlKey(control) {
+      if (control.id) return control.id;
+      const label = control.getAttribute('aria-label');
+      return label ? `aria:${label}` : null;
+    }
+    function personalControls() {
+      return [...document.querySelectorAll('.sections input, .sections select')].filter(control =>
+        !control.closest('#cards, .employment-entry, .address-entry') &&
+        !control.matches('[data-calculated], [data-never-edit], input[type=radio]') && controlKey(control));
+    }
+    const readControl = control => control.type === 'checkbox' ? control.checked : control.value;
+    function writeControl(control, value) {
+      if (control.type === 'checkbox') control.checked = value === true;
+      else if (typeof value === 'string') control.value = value;
+    }
+    function collectPersonal() {
+      const fields = {};
+      personalControls().forEach(control => { fields[controlKey(control)] = readControl(control); });
+      const groups = Object.fromEntries(repeatGroups.map(group => [group,
+        [...document.querySelectorAll(`.${group}`)].map(entry => [...entry.querySelectorAll('input, select')].map(readControl))]));
+      return { version: 1, fields, groups };
+    }
+    function restorePersonal(saved) {
+      if (!saved || typeof saved !== 'object' || saved.version !== 1) return;
+      const fields = saved.fields && typeof saved.fields === 'object' ? saved.fields : {};
+      personalControls().forEach(control => { if (Object.hasOwn(fields, controlKey(control))) writeControl(control, fields[controlKey(control)]); });
+      repeatGroups.forEach(group => {
+        const entries = Array.isArray(saved.groups?.[group]) ? saved.groups[group].slice(0, 50) : [];
+        const button = document.querySelector(`[data-repeat="${group}"]`);
+        while (document.querySelectorAll(`.${group}`).length < entries.length) repeatEntry(button);
+        document.querySelectorAll(`.${group}`).forEach((entry, index) => {
+          const values = Array.isArray(entries[index]) ? entries[index] : [];
+          entry.querySelectorAll('input, select').forEach((control, position) => writeControl(control, values[position]));
+        });
+      });
+      dob.dispatchEvent(new Event('input'));
+      updateSpouse();
+      updateExperience();
+    }
+    if (diary) {
+      try { restorePersonal(diary.getRecords().personal); }
+      catch (error) { announce(error.message || 'Saved personal details could not be loaded.'); }
+    }
     document.querySelectorAll('.jump a').forEach(link => {
       link.addEventListener('click', () => {
         const section = document.querySelector(link.getAttribute('href'));

@@ -19,8 +19,9 @@ will be automatic.
   commercial service. Sharing the app does not share individual diaries.
 - Google sign-in and storage in each user's own Google Drive are the selected
   direction. The login preview currently contains a Firebase Google sign-in
-  integration awaiting project setup; Drive access, encryption and financial
-  data sync are not implemented.
+  integration awaiting project setup; the separate experimental entry page
+  uses Google Identity Services and a test Drive vault. The finished financial
+  data sync is not implemented.
 - Use INR and Indian number formatting for monetary amounts.
 - Financial data is entered manually initially.
 - Hide amounts by default and provide an explicit show/hide control.
@@ -37,17 +38,19 @@ will be automatic.
   Google authorization, Drive operations, vault encryption and calculations.
   Google services remain external dependencies; choose a static host and a
   stable authorized HTTPS origin before implementation.
-- Work in progress: `vault-crypto.mjs` and `drive-snapshots.mjs` are isolated,
-  unreviewed building blocks only. `index.html` offers an experimental
-  Google sign-in and Drive-access check after a public OAuth client ID is
-  configured in `app-config.mjs`. It does not save diary data. The preview
-  pages are not integrated with these modules; WebAuthn registration, conflict
+- Work in progress: `index.html` offers experimental Google sign-in, Drive
+  access and recovery-phrase creation/unlocking for a test vault. The test
+  diary connects Expenses, Investments (except age-based PF/NPS), the
+  Dashboard's monthly-expense total, and optional expense prefills in the
+  retirement and inflation calculators. Other screens remain previews. An
+  encrypted backup can be restored only to a Drive with no diary snapshots.
+  `vault-crypto.mjs`, `drive-snapshots.mjs` and
+  `vault-sync.mjs` are unreviewed. WebAuthn registration, conflict
   resolution, recovery management and a complete app are not implemented.
   Do not use any of them for real financial or personal data.
-- `vault-sync.mjs` is an unintegrated, unreviewed snapshot-sync prototype.
-  It rejects detectable branching, missing parents and unconfirmed saves;
-  conflict recovery and protection against an undetectably stale or rolled-back
-  Drive listing are not implemented.
+- The snapshot-sync prototype rejects detectable branching, missing parents
+  and unconfirmed saves; conflict recovery and protection against an
+  undetectably stale or rolled-back Drive listing are not implemented.
 - Store each user's diary in their own Drive application-data folder, using
   the narrow `drive.appdata` permission. This folder is hidden from the normal
   Drive interface and is not a backup; deleting the app's Drive data removes
@@ -84,7 +87,7 @@ will be automatic.
   only when signed in, sketches recovery-phrase replacement, passkey management
   and vault key rotation as distinct actions. Hiding links is not an access
   control: the standalone preview URL remains directly accessible.
-  All actions are disabled: Drive storage
+  All actions are disabled: production-ready Drive storage
   and encryption are not implemented. A working unlock method is required;
   Google sign-in alone cannot recover the key. An older backup or retained
   copy may remain unlockable with its previous credentials after a change.
@@ -215,11 +218,11 @@ records; they do not enable shared family access.
   `python3 -m http.server 8000 --bind 127.0.0.1`, provided the corresponding
   host is authorised in Firebase. Firebase configuration is project-specific;
   do not place service-account credentials or other secrets in the webpage.
-- The top-bar account menu shares the configured browser-session Firebase
-  authentication, but sign-in is not connected to financial data storage and
-  does not protect the standalone preview files. A secure application needs
-  enforced per-user authorisation and data protection, not just a login screen.
-  The preview uses browser-session authentication and exposes sign-out.
+- Opened standalone, the preview files use illustrative data. Inside the
+  unlocked diary (`index.html`), Personal details, Investments, Expenses and
+  Loans save to the encrypted Drive vault, and the Dashboard shows estimated
+  totals with a clearly labelled partial net worth. The standalone files are
+  not protected by sign-in; protection comes from the encrypted vault.
 - `ocr-preview.html` is a scan-dialog design. In the personal-details preview,
   section-header Scan buttons appear only in edit mode: Aadhaar in Personal
   details, cheque or bank statement in Bank account details, and payment card
@@ -292,7 +295,9 @@ editable inputs for current monthly expenses, assumed annual inflation and
 years. Show the selected number of years with the current year plus that
 number, and estimate the future monthly cost using annual compounding. The
 amount, comparison chart and expense control remain hidden until explicitly
-revealed. Values are illustrative and are not linked to recorded expenses.
+revealed. In the connected test diary, recorded expenses from the previous
+full month can optionally populate an editable starting amount; standalone
+preview values remain illustrative.
 State the fixed-rate and constant-spending assumptions, and do not present
 the result as a forecast or financial advice.
 

@@ -1,3 +1,4 @@
+import { projectInvestment } from './investment-math.mjs';
 (() => {
   const $=id=>document.getElementById(id);
   const money=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0});
@@ -11,7 +12,6 @@
   const escapeText=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const monetary=['balance','accrued','deposited','contribution'];
   const typeRates={Savings:4,FD:7,RD:7,PF:8.25,PPF:7.1,NPS:10,SIP:12};
-  const ppfLimit=150000;
   let visible=false,editing=null,selected=0,toastTimer;
   function addYears(date,years){
     const target=new Date(Date.UTC(date.getUTCFullYear()+years,date.getUTCMonth(),1));
@@ -23,10 +23,28 @@
     return iso(new Date(Date.UTC(endYear+15+(extension?5:0),2,31)));
   }
   const snapshot=iso(today);
-  const examples=[
+  let diary=null;
+  if(window.parent!==window)try {
+    if(window.parent.location.origin===location.origin)diary=window.parent.financialDiary||null;
+  } catch(error) { if(error.name!=='SecurityError')throw error; }
+  const examples=diary?diary.getRecords().investments:[
     {type:'FD',nickname:'Future plans FD',start:iso(addYears(today,-2)),asof:snapshot,balance:300000,accrued:0,deposited:0,active:false,contribution:0,frequency:'monthly',stop:'',step:0,maturity:iso(addYears(today,3)),age:30,exitAge:60,rate:7,compounding:3,annuity:40,annuityRate:6,extension:false},
     {type:'SIP',nickname:'Long-term goals',start:iso(addYears(today,-3)),asof:snapshot,balance:250000,accrued:0,deposited:0,active:true,contribution:5000,frequency:'monthly',stop:'',step:5,maturity:iso(addYears(today,10)),age:30,exitAge:60,rate:10,compounding:3,annuity:40,annuityRate:6,extension:false}
   ].map(item=>({...item,updated:snapshot}));
+  if(!Array.isArray(examples))throw new Error('The saved investment records are invalid.');
+  if(diary){
+    document.querySelector('main > .notice').textContent='Experimental test diary. Investments are encrypted and saved to Drive; use fictional data only. PF and NPS use the date of birth saved in Personal details.';
+    document.querySelector('#investment-form button[type=submit]').textContent='Save investment';
+    $('age-help').textContent='Calculated from the date of birth saved in Personal details.';
+  }
+  let savingInvestment=false;
+  $('investment-dialog').addEventListener('cancel',event=>{if(savingInvestment)event.preventDefault();});
+  window.addEventListener('beforeunload',event=>{if(savingInvestment){event.preventDefault();event.returnValue='';}});
+  function readDob(){
+    if(!diary)return previewSession.readDob();
+    const value=diary.getRecords().personal?.fields?.dob;
+    return typeof value==='string'?value:'';
+  }
   function formatInput(input){
     if(!/^[\d,]*$/.test(input.value))return;
     const before=input.value.slice(0,input.selectionStart).replace(/,/g,'').length,digits=input.value.replace(/,/g,''),head=digits.slice(0,-3);
@@ -59,9 +77,9 @@
     if(type==='NPS'&&(!numberValid('annuity')||!numberValid('annuity-rate')))return {error:'Enter a valid annuity allocation and assumed annuity rate.'};
     let dob;
     if(['PF','NPS'].includes(type)){
-      try { dob=previewSession.parseDob(previewSession.readDob()); }
+      try { dob=previewSession.parseDob(readDob()); }
       catch { return {error:'Cannot read date of birth: browser session storage is unavailable.'}; }
-      if(!dob)return {error:'Add a valid date of birth in Personal details and choose Done before projecting PF or NPS.'};
+      if(!dob)return {error:diary?'Save a valid date of birth in Personal details before projecting PF or NPS.':'Add a valid date of birth in Personal details and choose Done before projecting PF or NPS.'};
       if(!numberValid('age'))return {error:'PF and NPS projections support ages 18 to 100.'};
       if(!numberValid('exit-age')||Number($('exit-age').value)<=dob.age)return {error:'Exit age must be greater than current age.'};
     }
@@ -72,57 +90,7 @@
     if(active&&stop&&stop<asof)return {error:'A stop date cannot be before the balance as-of date.'};
     return {type,nickname:$('nickname').value.trim(),start,asof,balance:amount('balance'),accrued:['PF','PPF'].includes(type)?amount('accrued'):0,deposited:type==='PPF'?amount('deposited'):0,active,contribution:type!=='FD'?amount('contribution'):0,frequency:['PF','RD'].includes(type)?'monthly':$('frequency').value,stop,step:type!=='FD'&&['SIP','NPS','PF','PPF'].includes(type)?Number($('step').value):0,maturity,age:Number($('age').value),exitAge:Number($('exit-age').value),rate:Number($('rate').value),compounding:Number($('compounding').value),annuity:Number($('annuity').value),annuityRate:Number($('annuity-rate').value),extension:$('extension').checked};
   }
-  function project(item){
-    const start=parse(item.asof),end=parse(item.maturity),rate=item.rate/100;
-    let balance=item.balance,accrued=item.accrued,base=item.balance,baseAccrued=item.accrued;
-    let contributions=0,payments=0,fyPaid=item.deposited,limitWarning=item.type==='PPF'&&fyPaid>ppfLimit;
-    let ppfBase=base,ppfBalance=balance,yearInterest=0,yearContributions=0,yearOpening=balance+accrued;
-    let current=item.asof>=iso(today)?balance+accrued:null;
-    if(['PF','PPF'].includes(item.type)&&start.getUTCMonth()===2&&start.getUTCDate()===31){balance+=accrued;accrued=0;base+=baseAccrued;baseAccrued=0;}
-    const schedule=[],snapshotMonth=`${item.asof.slice(0,7)}`;
-    const effectiveDay=Math.pow(1+rate,1/365);
-    for(let time=start.getTime()+dayMs;time<=end.getTime();time+=dayMs){
-      const date=new Date(time),key=iso(date),year=date.getUTCFullYear(),month=date.getUTCMonth(),day=date.getUTCDate();
-      const last=day===new Date(Date.UTC(year,month+1,0)).getUTCDate();
-      const newMonth=day===1,afterSnapshotMonth=key.slice(0,7)!==snapshotMonth;
-      if(newMonth&&month===3)fyPaid=0;
-      const monthsSince=(year-start.getUTCFullYear())*12+month-start.getUTCMonth();
-      const canPay=item.active&&(!item.stop||key<item.stop);
-      const onSchedule=item.frequency==='monthly'||(monthsSince>0&&(monthsSince-1)%12===0);
-      const payNow=canPay&&monthsSince>0&&onSchedule&&(item.type==='PF'?last:newMonth);
-      const addPayment=()=>{
-        const cycle=item.frequency==='monthly'?12:1;
-        const payment=item.contribution*Math.pow(1+item.step/100,Math.floor(payments/cycle));
-        balance+=payment;contributions+=payment;yearContributions+=payment;payments++;
-        if(item.type==='PPF'){fyPaid+=payment;if(fyPaid>ppfLimit+0.001)limitWarning=true;}
-      };
-      if(payNow&&item.type!=='PF')addPayment();
-      if(newMonth&&item.type==='PPF'){ppfBalance=balance;ppfBase=base;}
-      if(['Savings','FD','RD'].includes(item.type)){
-        const interest=balance*rate/365,baseInterest=base*rate/365;
-        accrued+=interest;baseAccrued+=baseInterest;yearInterest+=interest;
-        if(last&&(month+1)%item.compounding===0){balance+=accrued;accrued=0;base+=baseAccrued;baseAccrued=0;}
-      }else if(['SIP','NPS'].includes(item.type)){
-        const interest=balance*(effectiveDay-1);
-        balance+=interest;base*=effectiveDay;yearInterest+=interest;
-      }else if(last&&afterSnapshotMonth){
-        const interest=(item.type==='PPF'?ppfBalance:balance)*rate/12;
-        const baselineInterest=(item.type==='PPF'?ppfBase:base)*rate/12;
-        accrued+=interest;baseAccrued+=baselineInterest;yearInterest+=interest;
-      }
-      if(payNow&&item.type==='PF')addPayment();
-      if(last&&month===2&&['PPF','PF'].includes(item.type)){balance+=accrued;accrued=0;base+=baseAccrued;baseAccrued=0;}
-      const value=balance+accrued;
-      if(key===iso(today))current=value;
-      if((month===11&&day===31)||time===end.getTime()){
-        schedule.push({year,opening:yearOpening,contributions:yearContributions,interest:yearInterest,closing:value});
-        yearOpening=value;yearContributions=0;yearInterest=0;
-      }
-      if(!Number.isFinite(value)||value>Number.MAX_SAFE_INTEGER)return {error:'The projection is too large for this preview to calculate reliably.'};
-    }
-    const total=balance+accrued,initial=item.balance+item.accrued;
-    return {total,current,contributions,principal:initial+contributions,gain:total-initial-contributions,existingGrowth:base+baseAccrued-initial,schedule,limitWarning};
-  }
+  const project=item=>projectInvestment(item,today);
   function status(item){
     if(item.maturity<=iso(today))return 'Target date reached';
     if(item.type==='FD')return 'Single deposit · compounding';
@@ -154,7 +122,7 @@
     const results=examples.map(project),valid=results.every(r=>!r.error);
     $('investment-count').textContent=examples.length;
     $('total-current').textContent=valid&&results.every(r=>r.current!==null)?displayed(results.reduce((sum,r)=>sum+r.current,0)):'—';
-    $('current-note').textContent=results.some(r=>r.current===null)?'Current total unavailable: a target date has passed.':'Across sample investments · not a verified balance';
+    $('current-note').textContent=results.some(r=>r.current===null)?'Current total unavailable: a target date has passed.':diary?'Across saved investments · not a verified balance':'Across sample investments · not a verified balance';
     $('total-target').textContent=valid?displayed(results.reduce((sum,r)=>sum+r.total,0)):'—';
     $('empty').hidden=examples.length>0;
     const query=$('investment-search').value.trim().toLocaleLowerCase();
@@ -204,7 +172,7 @@
   }
   function writeMoney(id,value){$(id).value=decimal.format(value);}
   function updateAge(){
-    try { const dob=previewSession.parseDob(previewSession.readDob());$('age').value=dob?dob.age:''; }
+    try { const dob=previewSession.parseDob(readDob());$('age').value=dob?dob.age:''; }
     catch { $('age').value=''; }
   }
   function openForm(index){
@@ -230,11 +198,21 @@
   $('selected').addEventListener('change',()=>{selected=Number($('selected').value);render();});
   $('close').addEventListener('click',()=>$('investment-dialog').close());
   $('cancel').addEventListener('click',()=>$('investment-dialog').close());
-  $('investment-form').addEventListener('submit',event=>{
+  $('investment-form').addEventListener('submit',async event=>{
     event.preventDefault();const item=readForm();if(item.error){$('form-error').textContent=item.error;return;}
     const result=project(item);if(result.error){$('form-error').textContent=result.error;return;}
     item.updated=iso(today);
-    if(editing===null){examples.push(item);selected=examples.length-1;}else{examples[editing]=item;selected=editing;}
+    const next=examples.slice();
+    if(editing===null)next.push(item);else next[editing]=item;
+    if(diary){
+      const form=$('investment-form'),close=$('close');
+      savingInvestment=true;form.inert=true;close.disabled=true;
+      try { await diary.saveInvestments(next); }
+      catch(error) { $('form-error').textContent=error.message||'Investment could not be saved.';return; }
+      finally { savingInvestment=false;form.inert=false;close.disabled=false; }
+    }
+    examples.splice(0,examples.length,...next);
+    selected=editing===null?examples.length-1:editing;
     $('investment-dialog').close();render();
   });
   $('type').addEventListener('change',()=>{
@@ -272,7 +250,7 @@
       today=now;
       let storageError=false;
       try {
-        const dob=previewSession.parseDob(previewSession.readDob());
+        const dob=previewSession.parseDob(readDob());
         if(dob)examples.filter(item=>['PF','NPS'].includes(item.type)).forEach(item=>{item.age=dob.age;});
       } catch { storageError=true; }
       render();if($('investment-dialog').open){updateAge();updateForm();}

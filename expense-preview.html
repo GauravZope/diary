@@ -48,13 +48,26 @@
     const now = new Date();
     const monthValue = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
     const sampleDate = daysAgo => `${monthValue}-${String(Math.max(1,now.getDate()-daysAgo)).padStart(2,'0')}`;
-    const expenses = [
+    let diary = null;
+    if(window.parent !== window)try {
+      if(window.parent.location.origin === location.origin)diary=window.parent.financialDiary || null;
+    } catch(error) { if(error.name!=='SecurityError')throw error; }
+    const expenses = diary ? diary.getRecords().expenses : [
       {date:sampleDate(1),name:'Groceries',paise:245075},
       {date:sampleDate(3),name:'Electricity bill',paise:183000},
       {date:sampleDate(6),name:'Transport',paise:65000},
       {date:sampleDate(10),name:'Dining out',paise:120000}
     ];
-    let visible=false, editingIndex=null, toastTimer;
+    if (!Array.isArray(expenses)) throw new Error('The saved expense records are invalid.');
+    if (diary) {
+      document.querySelector('main > .notice').textContent='Experimental test diary. Expenses are encrypted and saved to Drive; use fictional data only.';
+      document.querySelector('#expense-form > .notice').textContent='Changes are saved to the encrypted test vault when you choose Save.';
+      document.querySelector('#expense-form button[type=submit]').textContent='Save expense';
+      document.querySelector('.foot').textContent='Experimental test diary · Use fictional data only.';
+    }
+    let visible=false, editingIndex=null, toastTimer, savingExpense=false;
+    window.addEventListener('beforeunload',event=>{if(savingExpense){event.preventDefault();event.returnValue='';}});
+    $('expense-dialog').addEventListener('cancel',event=>{if(savingExpense)event.preventDefault();});
     $('month').value=monthValue;
     function parseDate(value){const [year,month,day]=value.split('-').map(Number);return new Date(year,month-1,day);}
     function announce(message, inDialog=false){const toast=$(inDialog?'form-toast':'toast');toast.textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{toast.textContent='';},2500);}
@@ -74,7 +87,7 @@
       const [year,number]=month.split('-').map(Number);
       const period=monthFormat.format(new Date(year,number-1,1));
       $('banner-label').textContent=month===monthValue?'Expenses this month':'Expenses for selected month';
-      $('banner-period').textContent=`${period} · sample data`;
+      $('banner-period').textContent=diary?`${period} · saved entries`:`${period} · sample data`;
       $('total').textContent=visible?money.format(total/100):'₹ ••••••';
       $('entry-count').textContent=monthEntries.length;
       $('search-status').hidden=!query;
@@ -104,12 +117,20 @@
     $('add-expense').addEventListener('click',()=>openForm(null));
     $('close-dialog').addEventListener('click',()=>$('expense-dialog').close());
     $('cancel').addEventListener('click',()=>$('expense-dialog').close());
-    $('expense-form').addEventListener('submit',event=>{
+    $('expense-form').addEventListener('submit',async event=>{
       event.preventDefault();
       const name=$('expense-name').value.trim(), amount=Number($('expense-amount').value), paise=Math.round(amount*100);
       if(!name||!Number.isSafeInteger(paise)||paise<=0){$('form-error').textContent='Enter an expense name and a valid positive amount.';return;}
       const entry={date:$('expense-date').value,name,paise};
-      if(editingIndex===null)expenses.push(entry);else expenses[editingIndex]=entry;
+      const next=expenses.slice();
+      if(editingIndex===null)next.push(entry);else next[editingIndex]=entry;
+      if(diary){
+        const form=$('expense-form'), close=$('close-dialog');savingExpense=true;form.inert=true;close.disabled=true;
+        try { await diary.saveExpenses(next); }
+        catch(error) { $('form-error').textContent=error.message||'Expense could not be saved.';return; }
+        finally { savingExpense=false;form.inert=false;close.disabled=false; }
+      }
+      expenses.splice(0,expenses.length,...next);
       $('month').value=entry.date.slice(0,7);$('expense-search').value='';$('expense-dialog').close();render();
     });
     render();
