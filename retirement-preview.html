@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Retirement — My Financial Diary</title>
+  <style>
+    :root{--ink:#172b28;--muted:#71877a;--green:#146a55;--line:#e6eeea;--bg:#f4f7f4}*{box-sizing:border-box}[hidden]{display:none!important}
+    body{margin:0;color:var(--ink);background:var(--bg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #8cc9ae;outline-offset:2px}
+    .shell{max-width:1600px;margin:auto;display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}aside{background:white;border-right:1px solid var(--line);padding:30px 18px;display:flex;flex-direction:column}.brand{display:flex;gap:11px;align-items:center;padding:0 6px 38px}.brand-icon{width:37px;height:37px;display:grid;place-items:center;background:var(--green);color:white;border-radius:12px;font-size:19px}.brand strong{display:block;font-size:13px;letter-spacing:-.3px}.brand small{display:block;color:#778783;font-size:11px}.nav-label{font-size:10px;font-weight:700;letter-spacing:1.5px;color:#85968d;margin:4px 12px 12px}.nav-item{display:flex;gap:12px;align-items:center;padding:11px 12px;border-radius:9px;color:#71817c;font-size:13px;margin:2px 0;text-decoration:none}.nav-item.active{color:#176b56;background:#edf6f0;font-weight:700}.nav-icon{width:18px;text-align:center;font-size:16px}.side-note{margin-top:auto;background:#f2f7f2;border-radius:13px;padding:16px;color:#60756b;font-size:11px}.side-note strong{display:block;color:#2b574b;font-size:12px;margin-bottom:4px}.mobile-dashboard{display:none}
+    main{min-width:0;padding:27px 38px 55px}.topbar{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:22px}.crumb{color:#75877e;font-size:12px}.crumb b{color:#36544a}.profile{display:flex;align-items:center;gap:10px;color:#425b53;font-size:12px;font-weight:600}.avatar{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#dfede2;color:#306450;font-weight:700}
+    .intro{display:flex;justify-content:space-between;align-items:end;gap:20px;margin:30px 0 23px}.eyebrow{font-size:10px;letter-spacing:1.6px;font-weight:750;color:#67897a}.intro h1{font-size:29px;letter-spacing:-1.1px;line-height:1.2;margin:7px 0 6px}.sub{color:var(--muted);margin:0;font-size:13px}.btn{border:1px solid #dfe9e2;border-radius:9px;background:white;color:#42675a;padding:10px 14px;font-size:12px;font-weight:700;white-space:nowrap}.notice{background:#eef5e5;border:1px solid #e1edcf;border-radius:9px;padding:11px 14px;color:#536d4c;font-size:11px;margin-bottom:20px}
+    .layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:16px;align-items:start}.inputs,.results{display:grid;gap:15px}.card{min-width:0;background:white;border:1px solid var(--line);border-radius:14px;padding:23px}.card h2{margin:0;font-size:16px;letter-spacing:-.3px}.subtitle{font-size:11px;color:var(--muted);margin:4px 0 0}.control{padding:17px 0;border-bottom:1px solid #edf2ee}.control:last-child{border-bottom:0;padding-bottom:0}.control-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.control-head label{font-size:12px;font-weight:700;color:#385247}.field{position:relative;width:150px;flex:none}.field input{width:100%;height:39px;border:1px solid #dfe9e2;border-radius:8px;background:#fbfdfb;padding:0 37px 0 10px;font-size:12px;color:#385247;appearance:textfield;-moz-appearance:textfield}.field input::-webkit-inner-spin-button{appearance:none}.copy{position:absolute;right:5px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#4b8064;border-radius:6px;padding:6px;font-size:14px;line-height:1}.copy:hover{background:#e8f4e7}.range{width:100%;height:6px;accent-color:#287e5f;margin:16px 0 8px;cursor:pointer}.scale{display:flex;justify-content:space-between;color:#91a298;font-size:10px}.helper{margin:7px 0 0;color:#7a8e82;font-size:11px}.hidden-amount{font-size:12px;color:#567367;background:#f5f8f5;border-radius:8px;padding:10px;margin-top:10px}
+    .hero{background:#155d4c;color:white;border:0;position:relative;overflow:hidden}.hero:after{content:"";position:absolute;right:-70px;top:-85px;width:210px;height:210px;border-radius:50%;border:1px solid #ffffff20;box-shadow:0 0 0 30px #ffffff08,0 0 0 60px #ffffff08;pointer-events:none}.hero .eyebrow{color:#bdd9c4}.hero h2{color:#c8dfd1;font-size:12px;margin:12px 0 0}.value{font-size:clamp(25px,3vw,34px);line-height:1.2;letter-spacing:-.8px;font-weight:750;margin:12px 0 6px;overflow-wrap:anywhere}.hero p{font-size:11px;color:#c3d9cd;margin:0}.sip{display:flex;justify-content:space-between;align-items:center;gap:14px}.sip h2{font-size:14px}.sip .value{color:#276d50;font-size:23px;margin:0;text-align:right}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.metric{background:#f7faf6;border:1px solid #eaf1eb;border-radius:10px;padding:14px}.metric span{display:block;font-size:11px;color:#71877a}.metric strong{display:block;margin-top:5px;font-size:15px;color:#315b48;overflow-wrap:anywhere}.timeline{display:flex;align-items:center;gap:8px;color:#466d59;font-size:11px;font-weight:700;margin:16px 0 0}.timeline i{height:3px;background:#b8d5bc;flex:1;border-radius:3px}.explain{color:#71877a;font-size:11px;line-height:1.7;margin:12px 0 0}.error{color:#9a513b;font-size:12px;margin:0;padding:12px 14px;background:#fff2ec;border:1px solid #f4d8ca;border-radius:9px}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:5;background:#204f3f;color:white;border-radius:8px;padding:10px 15px;font-size:12px}.toast:empty{display:none}.foot{font-size:10px;color:#899a90;margin:20px 0 0;text-align:center}
+    @media(max-width:1050px){main{padding:24px}.layout{grid-template-columns:minmax(0,1fr)}}
+    @media(max-width:720px){.shell{display:block}.shell>aside{padding:13px 18px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;border:0;border-bottom:1px solid var(--line)}.brand{padding:0}.nav-label,.nav-item,.side-note{display:none}.mobile-dashboard{display:block;color:#176b56;font-size:12px;text-decoration:none}main{padding:20px 16px calc(35px + env(safe-area-inset-bottom))}.topbar{padding-bottom:16px}.profile-label{display:none}.intro{align-items:flex-start;margin:24px 0 20px}.intro h1{font-size:24px}.card{padding:19px}.field{width:135px}.value{font-size:28px}}
+    @media(max-width:380px){.intro{flex-direction:column}.control-head{align-items:flex-start;flex-direction:column}.field{width:100%}.metrics{grid-template-columns:1fr}.sip{align-items:flex-start;flex-direction:column}.sip .value{text-align:left}}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside aria-label="Planned navigation"><div class="brand"><div class="brand-icon">✳</div><div><strong>MY FINANCIAL</strong><small>DIARY</small></div></div><a class="mobile-dashboard" href="dashboard-preview.html">Dashboard</a><div class="nav-label">YOUR SPACE</div><a class="nav-item" href="dashboard-preview.html"><span class="nav-icon">▦</span> Dashboard</a><a class="nav-item" href="personal-details-preview.html"><span class="nav-icon">◉</span> Personal details</a><div class="nav-item"><span class="nav-icon">◈</span> Investments</div><a class="nav-item" href="expense-preview.html"><span class="nav-icon">▤</span> Expenses</a><a class="nav-item" href="loan-preview.html"><span class="nav-icon">▱</span> Loans</a><div class="nav-label" style="margin-top:27px">PLAN AHEAD</div><div class="nav-item active" aria-current="page"><span class="nav-icon">◷</span> Retirement</div><a class="nav-item" href="inflation-preview.html"><span class="nav-icon">↗</span> Inflation</a><div class="side-note"><strong>Plan with perspective</strong>Explore the future you want to prepare for.</div></aside>
+    <main>
+      <header class="topbar"><div class="crumb">Plan ahead &nbsp;/&nbsp; <b>Retirement</b></div><div class="profile"><span class="avatar">Y</span><span class="profile-label">Your profile</span></div></header>
+      <div class="intro"><div><div class="eyebrow">PLAN FOR TOMORROW</div><h1>Your retirement, imagined.</h1><p class="sub">Explore how much you might need and what it could take to get there.</p></div><button class="btn" type="button" id="privacy" aria-pressed="false">◉ &nbsp; Show amounts</button></div>
+      <div class="notice"><strong>Interactive design preview.</strong> Starting values are illustrative and are not saved or linked to other screens. Estimates are not a prediction or financial advice.</div>
+      <div class="layout">
+        <div class="inputs">
+          <section class="card"><h2>Your timeline &amp; expenses</h2><p class="subtitle">Enter your assumptions to see your plan update instantly.</p>
+            <div class="control"><div class="control-head"><label for="current-age">Current age (years)</label><div class="field"><input id="current-age" type="number" min="18" max="60" step="1" value="30" inputmode="numeric"><button type="button" class="copy" data-copy="current-age" aria-label="Copy current age" title="Copy current age">⧉</button></div></div><input class="range" id="current-age-slider" type="range" min="18" max="60" step="1" value="30" aria-label="Current age slider"><div class="scale"><span>18</span><span>60 years</span></div></div>
+            <div class="control"><div class="control-head"><label for="retirement-age">Retirement age (years)</label><div class="field"><input id="retirement-age" type="number" min="40" max="65" step="1" value="60" inputmode="numeric"><button type="button" class="copy" data-copy="retirement-age" aria-label="Copy retirement age" title="Copy retirement age">⧉</button></div></div><input class="range" id="retirement-age-slider" type="range" min="40" max="65" step="1" value="60" aria-label="Retirement age slider"><div class="scale"><span>40</span><span>65 years</span></div></div>
+            <div class="control"><div class="control-head"><label for="life-age">Life expectancy (years)</label><div class="field"><input id="life-age" type="number" min="40" max="100" step="1" value="85" inputmode="numeric"><button type="button" class="copy" data-copy="life-age" aria-label="Copy life expectancy" title="Copy life expectancy">⧉</button></div></div><input class="range" id="life-age-slider" type="range" min="40" max="100" step="1" value="85" aria-label="Life expectancy slider"><div class="scale"><span>40</span><span>100 years</span></div></div>
+            <div class="control"><div class="control-head"><label for="expense">Current monthly expenses (₹)</label><div class="field" id="expense-field" hidden><input id="expense" type="text" value="50,000" inputmode="numeric" aria-describedby="error"><button type="button" class="copy" data-copy="expense" aria-label="Copy current monthly expenses" title="Copy current monthly expenses">⧉</button></div></div><div class="hidden-amount" id="expense-hidden">₹ •••••• &nbsp; · &nbsp; Show amounts to adjust.</div><p class="helper">Whole rupees only, up to ₹1,00,00,00,000. Not linked to the expense screen.</p></div>
+            <div class="control"><div class="control-head"><label for="savings">Existing retirement savings (₹) <span style="font-weight:400">· optional</span></label><div class="field" id="savings-field" hidden><input id="savings" type="text" value="0" inputmode="numeric" aria-describedby="error"><button type="button" class="copy" data-copy="savings" aria-label="Copy existing retirement savings" title="Copy existing retirement savings">⧉</button></div></div><div class="hidden-amount" id="savings-hidden">₹ •••••• &nbsp; · &nbsp; Show amounts to adjust.</div><p class="helper">Whole rupees only, up to ₹1,00,00,00,000. Assumed to grow at the pre-retirement return; leave blank or zero if none.</p></div>
+          </section>
+          <section class="card"><h2>Return assumptions</h2><p class="subtitle">Annual rates are illustrative and remain constant in this estimate.</p>
+            <div class="control"><div class="control-head"><label for="inflation">Expected inflation (% p.a.)</label><div class="field"><input id="inflation" type="number" min="0" max="20" step="0.1" value="6" inputmode="decimal"><button type="button" class="copy" data-copy="inflation" aria-label="Copy inflation rate" title="Copy inflation rate">⧉</button></div></div><input class="range" id="inflation-slider" type="range" min="0" max="20" step="0.1" value="6" aria-label="Inflation rate slider"><div class="scale"><span>0%</span><span>20%</span></div></div>
+            <div class="control"><div class="control-head"><label for="pre-return">Pre-retirement return (% p.a.)</label><div class="field"><input id="pre-return" type="number" min="0" max="20" step="0.1" value="12" inputmode="decimal"><button type="button" class="copy" data-copy="pre-return" aria-label="Copy pre-retirement return" title="Copy pre-retirement return">⧉</button></div></div><input class="range" id="pre-return-slider" type="range" min="0" max="20" step="0.1" value="12" aria-label="Pre-retirement return slider"><div class="scale"><span>0%</span><span>20%</span></div></div>
+            <div class="control"><div class="control-head"><label for="post-return">Post-retirement return (% p.a.)</label><div class="field"><input id="post-return" type="number" min="0" max="20" step="0.1" value="8" inputmode="decimal"><button type="button" class="copy" data-copy="post-return" aria-label="Copy post-retirement return" title="Copy post-retirement return">⧉</button></div></div><input class="range" id="post-return-slider" type="range" min="0" max="20" step="0.1" value="8" aria-label="Post-retirement return slider"><div class="scale"><span>0%</span><span>20%</span></div></div>
+          </section>
+        </div>
+        <div class="results">
+          <p class="error" id="error" role="alert" hidden></p>
+          <section class="card hero"><div class="eyebrow">YOUR RETIREMENT TARGET</div><h2>Estimated corpus needed at retirement</h2><div class="value" id="corpus">₹ ••••••</div><p>The amount estimated to support your expenses through your chosen life expectancy.</p></section>
+          <section class="card sip"><div><h2>Monthly SIP needed</h2><p class="subtitle">Starting today, after accounting for existing savings.</p></div><strong class="value" id="sip">₹ ••••••</strong></section>
+          <section class="card"><h2>A closer look</h2><p class="subtitle">A simplified snapshot of your retirement journey.</p><div class="timeline"><span id="timeline-current">Age 30</span><i></i><span id="timeline-retirement">Age 60</span><i></i><span id="timeline-life">Age 85</span></div><div class="metrics"><div class="metric"><span>Years to retirement</span><strong id="years-pre">30 years</strong></div><div class="metric"><span>Years in retirement</span><strong id="years-post">25 years</strong></div><div class="metric"><span>Monthly expense at retirement</span><strong id="future-expense">₹ ••••••</strong></div><div class="metric"><span>Existing savings at retirement</span><strong id="future-savings">₹ ••••••</strong></div></div></section>
+          <section class="card"><h2>How this estimate works</h2><p class="explain">Expenses grow at the assumed annual inflation rate until retirement. The corpus uses your specified inflation-adjusted real return divided by 12, with expenses withdrawn at the beginning of each retirement month. Existing savings grow at the assumed pre-retirement rate divided by 12, compounded monthly. SIPs are invested at the beginning of each month. Returns and inflation are constant; taxes, fees, changing expenses and other income are not included. Actual results will vary.</p></section>
+        </div>
+      </div>
+      <p class="foot">Design concept · Values are examples, not financial advice.</p>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    const $=id=>document.getElementById(id);
+    const formatter=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0});
+    const fields=['current-age','retirement-age','life-age','expense','savings','inflation','pre-return','post-return'];
+    const moneyInputs=['expense','savings'];
+    const moneyResults=['corpus','sip','future-expense','future-savings'];
+    let visible=false, toastTimer;
+    function moneyValue(id){return Number($(id).value.replace(/,/g,''));}
+    function validMoney(id){
+      const value=$(id).value;
+      if(value==='')return id==='savings';
+      return /^[\d,]+$/.test(value) && /\d/.test(value) && moneyValue(id)<=1000000000;
+    }
+    function formatMoney(input){
+      if(!/^[\d,]*$/.test(input.value))return;
+      const caret=input.selectionStart, digitsBefore=input.value.slice(0,caret).replace(/,/g,'').length;
+      const digits=input.value.replace(/,/g,''), head=digits.slice(0,-3), tail=digits.slice(-3);
+      input.value=head?`${head.replace(/\B(?=(\d{2})+(?!\d))/g,',')},${tail}`:tail;
+      let position=0, seen=0;
+      while(position<input.value.length && seen<digitsBefore){if(input.value[position]!==',')seen++;position++;}
+      input.setSelectionRange(position,position);
+    }
+    function update(){
+      moneyInputs.forEach(id=>$(id).setAttribute('aria-invalid',String(!validMoney(id))));
+      const invalid=fields.find(id=>moneyInputs.includes(id)?!validMoney(id):$(id).value.trim()==='' || !$(id).validity.valid || !Number.isFinite(Number($(id).value)));
+      const current=Number($('current-age').value), retirement=Number($('retirement-age').value), life=Number($('life-age').value);
+      let error=invalid?(moneyInputs.includes(invalid)?'Enter whole rupee amounts from ₹0 to ₹1,00,00,00,000.':'Enter valid values within the displayed ranges.'):current>=retirement?'Retirement age must be greater than current age.':retirement>=life?'Life expectancy must be greater than retirement age.':'';
+      if(error){$('error').hidden=false;$('error').textContent=error;moneyResults.forEach(id=>$(id).textContent='—');['years-pre','years-post','timeline-current','timeline-retirement','timeline-life'].forEach(id=>$(id).textContent='—');return;}
+      const pre=retirement-current, post=life-retirement, monthsPre=pre*12, monthsPost=post*12;
+      const inflation=Number($('inflation').value)/100, preRate=Number($('pre-return').value)/1200, postReturn=Number($('post-return').value)/100;
+      const realMonthly=((1+postReturn)/(1+inflation)-1)/12;
+      const futureExpense=moneyValue('expense')*Math.pow(1+inflation,pre);
+      const annuity=realMonthly===0?monthsPost:-Math.expm1(-monthsPost*Math.log1p(realMonthly))/realMonthly*(1+realMonthly);
+      const corpus=futureExpense*annuity;
+      const savingsGrowth=Math.exp(monthsPre*Math.log1p(preRate));
+      const futureSavings=moneyValue('savings')*savingsGrowth;
+      const sipFactor=preRate===0?monthsPre:Math.expm1(monthsPre*Math.log1p(preRate))/preRate*(1+preRate);
+      const sip=Math.max(0,corpus-futureSavings)/sipFactor;
+      const values={corpus,sip,'future-expense':futureExpense,'future-savings':futureSavings};
+      if(Object.values(values).some(value=>!Number.isFinite(value)||!Number.isSafeInteger(Math.round(value)))){
+        $('error').hidden=false;$('error').textContent='The estimated amount is too large for this preview to calculate reliably.';moneyResults.forEach(id=>$(id).textContent='—');['years-pre','years-post','timeline-current','timeline-retirement','timeline-life'].forEach(id=>$(id).textContent='—');return;
+      }
+      $('error').hidden=true;$('error').textContent='';
+      Object.entries(values).forEach(([id,value])=>$(id).textContent=visible?formatter.format(value):'₹ ••••••');
+      $('years-pre').textContent=`${pre} ${pre===1?'year':'years'}`;$('years-post').textContent=`${post} ${post===1?'year':'years'}`;
+      $('timeline-current').textContent=`Age ${current}`;$('timeline-retirement').textContent=`Age ${retirement}`;$('timeline-life').textContent=`Age ${life}`;
+    }
+    fields.forEach(id=>{
+      $(id).addEventListener('input',()=>{if(moneyInputs.includes(id))formatMoney($(id));const slider=$(`${id}-slider`);if(slider&&$(id).validity.valid&&$(id).value!=='')slider.value=$(id).value;update();});
+      const slider=$(`${id}-slider`);if(slider)slider.addEventListener('input',()=>{$(id).value=slider.value;update();});
+    });
+    moneyInputs.forEach(id=>$(id).addEventListener('beforeinput',event=>{
+      const input=event.currentTarget, start=input.selectionStart, end=input.selectionEnd;
+      if(start!==end)return;
+      if(event.inputType==='deleteContentBackward' && start>1 && input.value[start-1]===','){
+        event.preventDefault();input.setRangeText('',start-2,start,'end');input.dispatchEvent(new Event('input',{bubbles:true}));
+      }else if(event.inputType==='deleteContentForward' && input.value[start]===',' && start+1<input.value.length){
+        event.preventDefault();input.setRangeText('',start,start+2,'end');input.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+    }));
+    $('privacy').addEventListener('click',()=>{
+      visible=!visible;$('privacy').setAttribute('aria-pressed',String(visible));$('privacy').textContent=visible?'◉  Hide amounts':'◉  Show amounts';
+      ['expense','savings'].forEach(id=>{$(`${id}-field`).hidden=!visible;$(`${id}-hidden`).hidden=visible;});update();
+    });
+    document.querySelectorAll('[data-copy]').forEach(button=>button.addEventListener('click',async()=>{
+      const input=$(button.dataset.copy);let message;
+      if(!input.value)message='Nothing to copy yet';
+      else try{if(!navigator.clipboard?.writeText)throw new Error('Clipboard unavailable');await navigator.clipboard.writeText(input.value);message='Copied to clipboard';}
+      catch{message='Could not copy. Check clipboard permissions.';}
+      $('toast').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').textContent='';},2500);
+    }));
+    update();
+  </script>
+  <script src="preview-plan-navigation.js"></script>
+</body>
+</html>

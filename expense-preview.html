@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Expenses — My Financial Diary</title>
+  <style>
+    :root{--ink:#172b28;--muted:#71877a;--green:#146a55;--line:#e6eeea;--bg:#f4f7f4}*{box-sizing:border-box}[hidden]{display:none!important}
+    body{margin:0;color:var(--ink);background:var(--bg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #8cc9ae;outline-offset:2px}
+    .shell{max-width:1600px;margin:auto;display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}aside{background:white;border-right:1px solid var(--line);padding:30px 18px;display:flex;flex-direction:column}.brand{display:flex;gap:11px;align-items:center;padding:0 6px 38px}.brand-icon{width:37px;height:37px;display:grid;place-items:center;background:var(--green);color:white;border-radius:12px;font-size:19px}.brand strong{display:block;font-size:13px;letter-spacing:-.3px}.brand small{display:block;color:#778783;font-size:11px}.nav-label{font-size:10px;font-weight:700;letter-spacing:1.5px;color:#85968d;margin:4px 12px 12px}.nav-item{display:flex;gap:12px;align-items:center;padding:11px 12px;border-radius:9px;color:#71817c;font-size:13px;margin:2px 0;text-decoration:none}.nav-item.active{color:#176b56;background:#edf6f0;font-weight:700}.nav-icon{width:18px;text-align:center;font-size:16px}.side-note{margin-top:auto;background:#f2f7f2;border-radius:13px;padding:16px;color:#60756b;font-size:11px}.side-note strong{display:block;color:#2b574b;font-size:12px;margin-bottom:4px}.mobile-dashboard{display:none}
+    main{min-width:0;padding:27px 38px 55px}.topbar{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:22px}.crumb{color:#75877e;font-size:12px}.crumb b{color:#36544a}.profile{display:flex;align-items:center;gap:10px;color:#425b53;font-size:12px;font-weight:600}.avatar{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#dfede2;color:#306450;font-weight:700}
+    .intro{display:flex;justify-content:space-between;align-items:end;gap:20px;margin:30px 0 23px}.eyebrow{font-size:10px;letter-spacing:1.6px;font-weight:750;color:#67897a}.intro h1{font-size:29px;letter-spacing:-1.1px;line-height:1.2;margin:7px 0 6px}.sub{color:var(--muted);margin:0;font-size:13px}.btn{border:1px solid #dfe9e2;border-radius:9px;background:white;color:#42675a;padding:10px 14px;font-size:12px;font-weight:700}.btn.primary{border-color:var(--green);background:var(--green);color:white}.notice{background:#eef5e5;border:1px solid #e1edcf;border-radius:9px;padding:11px 14px;color:#536d4c;font-size:11px;margin-bottom:20px}
+    .banner{position:relative;overflow:hidden;background:#155d4c;color:white;border-radius:14px;padding:25px;display:flex;justify-content:space-between;align-items:center;gap:20px}.banner:after{content:"";position:absolute;right:-60px;top:-95px;width:210px;height:210px;border-radius:50%;border:1px solid #ffffff20;box-shadow:0 0 0 32px #ffffff08,0 0 0 64px #ffffff08;pointer-events:none}.banner-label{font-size:12px;color:#c3dfcf;font-weight:600}.banner h2{font-size:32px;letter-spacing:-.9px;line-height:1.2;margin:11px 0 5px}.banner p{color:#c3d9cd;font-size:11px;margin:0}.banner-badge{z-index:1;background:#ffffff1a;border:1px solid #ffffff1a;border-radius:10px;padding:12px 15px;min-width:115px}.banner-badge strong{display:block;font-size:19px}.banner-badge span{font-size:11px;color:#c3d9cd}
+    .card{min-width:0;background:white;border:1px solid var(--line);border-radius:14px;padding:21px;margin-top:20px}.card-head{display:flex;align-items:end;justify-content:space-between;gap:15px;margin-bottom:18px}.card-head h2{margin:0;font-size:16px;letter-spacing:-.3px}.card-head p{margin:4px 0 0;color:var(--muted);font-size:11px}.actions{display:flex;align-items:end;gap:10px;flex-wrap:wrap}.filter label,label{display:block;color:#385247;font-size:12px;font-weight:650;margin-bottom:6px}input{width:100%;height:41px;border:1px solid #dfe9e2;border-radius:8px;background:#fbfdfb;padding:0 11px;color:#385247;font-size:12px}.filter input{width:auto;min-width:150px}.table-wrap{overflow-x:auto;border:1px solid #edf2ee;border-radius:9px}table{width:100%;min-width:590px;border-collapse:collapse;text-align:left}th{background:#f7faf7;color:#627d6d;font-size:10px;text-transform:uppercase;letter-spacing:.3px}td,th{padding:12px;border-bottom:1px solid #edf2ee}tbody tr:last-child td{border-bottom:0}td{font-size:12px;color:#385247}.serial{color:#8a9b91;width:64px}.expense-name{font-weight:650}.link{border:0;background:none;color:#207356;font-weight:700;font-size:11px;padding:6px}.copy{border:0;background:transparent;color:#4b8064;border-radius:6px;padding:5px;font-size:14px;line-height:1}.copy:hover{background:#e8f4e7}.empty{text-align:center;padding:40px 15px;color:#71877a;font-size:12px}.empty strong{display:block;color:#385247;font-size:13px;margin-bottom:3px}.table-note{font-size:11px;color:#82948a;margin:12px 0 0}
+    .search-filter input{width:180px;min-width:0}.search-status{font-size:11px;color:#71877a;margin:-5px 0 12px}
+    dialog{border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 70px #112c2060;padding:0;width:min(520px,calc(100% - 24px));max-width:none;max-height:calc(100% - 24px);color:var(--ink)}dialog::backdrop{background:#102a2080}.dialog-head{display:flex;align-items:center;justify-content:space-between;padding:18px 21px;border-bottom:1px solid var(--line)}.dialog-head h2{font-size:16px;margin:0}.close{border:0;background:#f1f7f2;border-radius:7px;font-size:20px;width:36px;height:36px;color:#426b55}.dialog-body{padding:20px 21px}.form-grid{display:grid;gap:16px}.copy-wrap{display:block;position:relative}.copy-wrap input{padding-right:42px}.copy-wrap .copy{position:absolute;right:5px;top:50%;transform:translateY(-50%)}.help{font-size:11px;color:#71877a;margin:5px 0 0}.form-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}.form-error{font-size:12px;color:#a14836}.form-error:empty{display:none}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:10;background:#204f3f;color:white;border-radius:8px;padding:10px 15px;font-size:12px;white-space:nowrap}.toast:empty{display:none}.foot{font-size:10px;color:#899a90;margin:20px 0 0;text-align:center}
+    @media(max-width:720px){.shell{display:block}.shell>aside{padding:13px 18px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;border:0;border-bottom:1px solid var(--line)}.brand{padding:0}.nav-label,.nav-item,.side-note{display:none}.mobile-dashboard{display:block;color:#176b56;font-size:12px;text-decoration:none}main{padding:20px 16px calc(35px + env(safe-area-inset-bottom))}.topbar{padding-bottom:16px}.profile-label{display:none}.intro{align-items:flex-start;margin:24px 0 20px}.intro h1{font-size:24px}.card{padding:17px}.card-head{align-items:flex-start;flex-direction:column}.actions{width:100%;justify-content:space-between}.banner{padding:20px}.banner h2{font-size:27px}.banner-badge{min-width:95px;padding:10px}.dialog-body{padding:17px}}
+    @media(max-width:380px){.intro{flex-direction:column}.banner{align-items:flex-start;flex-direction:column}.actions{align-items:stretch;flex-direction:column}.filter input,.search-filter input{width:100%}}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside aria-label="Planned navigation"><div class="brand"><div class="brand-icon">✳</div><div><strong>MY FINANCIAL</strong><small>DIARY</small></div></div><a class="mobile-dashboard" href="dashboard-preview.html">Dashboard</a><div class="nav-label">YOUR SPACE</div><a class="nav-item" href="dashboard-preview.html"><span class="nav-icon">▦</span> Dashboard</a><a class="nav-item" href="personal-details-preview.html"><span class="nav-icon">◉</span> Personal details</a><div class="nav-item"><span class="nav-icon">◈</span> Investments</div><div class="nav-item active" aria-current="page"><span class="nav-icon">▤</span> Expenses</div><a class="nav-item" href="loan-preview.html"><span class="nav-icon">▱</span> Loans</a><div class="nav-label" style="margin-top:27px">PLAN AHEAD</div><div class="nav-item"><span class="nav-icon">◷</span> Retirement</div><div class="nav-item"><span class="nav-icon">↗</span> Inflation</div><div class="side-note"><strong>Every little detail matters</strong>A clearer view of where your money goes.</div></aside>
+    <main>
+      <header class="topbar"><div class="crumb">Your space &nbsp;/&nbsp; <b>Expenses</b></div><div class="profile"><span class="avatar">Y</span><span class="profile-label">Your profile</span></div></header>
+      <div class="intro"><div><div class="eyebrow">YOUR SPENDING DIARY</div><h1>Make room for clarity.</h1><p class="sub">A thoughtful view of your everyday spending.</p></div><button class="btn" type="button" id="privacy" aria-pressed="false">◉ &nbsp; Show amounts</button></div>
+      <div class="notice"><strong>Interactive design preview.</strong> Entries are fictional and changes last only until refresh. No information is saved or synced; please use sample data only.</div>
+      <section class="banner" aria-labelledby="banner-label"><div><div class="banner-label" id="banner-label">Expenses this month</div><h2 id="total">₹ ••••••</h2><p id="banner-period">Current month · sample data</p></div><div class="banner-badge"><strong id="entry-count">0</strong><span>entries</span></div></section>
+      <section class="card"><div class="card-head"><div><h2>Expense details</h2><p>Your entries for the selected month</p></div><div class="actions"><div class="filter"><label for="month">Month</label><input id="month" type="month"></div><div class="search-filter" role="search"><label for="expense-search">Search expense names</label><input id="expense-search" type="search" placeholder="Search in selected month" aria-controls="expense-rows"></div><button class="btn primary" id="add-expense" type="button">+ New expense</button></div></div>
+        <p class="search-status" id="search-status" role="status" aria-live="polite" hidden></p>
+        <div class="table-wrap"><table><thead><tr><th>Sr. no.</th><th>Date</th><th>Expense name</th><th>Amount</th><th>Action</th></tr></thead><tbody id="expense-rows"></tbody></table><div class="empty" id="empty" hidden><strong id="empty-title">Nothing here yet</strong><span id="empty-message">Add an expense or choose another month.</span></div></div>
+        <p class="table-note">Scroll within the table on smaller screens. Amounts are hidden until you choose to reveal them.</p>
+      </section>
+      <p class="foot">Design concept · Entries and totals are illustrative.</p>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <dialog id="expense-dialog" aria-labelledby="form-title"><div class="dialog-head"><h2 id="form-title">New expense</h2><button class="close" id="close-dialog" type="button" aria-label="Close expense form">×</button></div><form class="dialog-body" id="expense-form">
+    <div class="notice">Preview only: use fictional details. Entries are lost when this page is refreshed.</div>
+    <div class="form-grid"><div><label for="expense-date">Date</label><input id="expense-date" type="date" required></div><div><label for="expense-name">Expense name</label><input id="expense-name" maxlength="100" required placeholder="e.g. Groceries"></div><div><label for="expense-amount">Amount (₹)</label><input id="expense-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required placeholder="0.00"><p class="help">Enter the amount spent in INR.</p></div></div>
+    <p class="form-error" id="form-error" role="alert"></p><div class="form-actions"><button class="btn" id="cancel" type="button">Cancel</button><button class="btn primary" type="submit">Apply to preview</button></div><div class="toast" id="form-toast" role="status" aria-live="polite"></div>
+  </form></dialog>
+  <script>
+    const $ = id => document.getElementById(id);
+    const money = new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:2,maximumFractionDigits:2});
+    const dateFormat = new Intl.DateTimeFormat('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+    const monthFormat = new Intl.DateTimeFormat('en-IN',{month:'long',year:'numeric'});
+    const now = new Date();
+    const monthValue = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+    const sampleDate = daysAgo => `${monthValue}-${String(Math.max(1,now.getDate()-daysAgo)).padStart(2,'0')}`;
+    const expenses = [
+      {date:sampleDate(1),name:'Groceries',paise:245075},
+      {date:sampleDate(3),name:'Electricity bill',paise:183000},
+      {date:sampleDate(6),name:'Transport',paise:65000},
+      {date:sampleDate(10),name:'Dining out',paise:120000}
+    ];
+    let visible=false, editingIndex=null, toastTimer;
+    $('month').value=monthValue;
+    function parseDate(value){const [year,month,day]=value.split('-').map(Number);return new Date(year,month-1,day);}
+    function announce(message, inDialog=false){const toast=$(inDialog?'form-toast':'toast');toast.textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{toast.textContent='';},2500);}
+    async function copyValue(value,inDialog=false){
+      if(!value){announce('Nothing to copy yet',inDialog);return;}
+      try{if(!navigator.clipboard?.writeText)throw new Error('Clipboard unavailable');await navigator.clipboard.writeText(value);announce('Copied to clipboard',inDialog);}
+      catch{announce('Could not copy. Check clipboard permissions.',inDialog);}
+    }
+    function copyButton(label,value,inDialog=false){const button=document.createElement('button');button.type='button';button.className='copy';button.textContent='⧉';button.title=`Copy ${label}`;button.setAttribute('aria-label',`Copy ${label}`);button.addEventListener('click',()=>copyValue(typeof value==='function'?value():value,inDialog));return button;}
+    document.querySelectorAll('#expense-form input').forEach(input=>{const wrapper=document.createElement('span');wrapper.className='copy-wrap';input.before(wrapper);wrapper.append(input,copyButton(document.querySelector(`label[for="${input.id}"]`).textContent,()=>input.value,true));});
+    function render(){
+      const month=$('month').value;
+      const monthEntries=expenses.map((expense,index)=>({...expense,index})).filter(expense=>expense.date.startsWith(`${month}-`)).sort((a,b)=>b.date.localeCompare(a.date)||b.index-a.index);
+      const query=$('expense-search').value.trim().toLocaleLowerCase();
+      const entries=query ? monthEntries.filter(entry=>entry.name.toLocaleLowerCase().includes(query)) : monthEntries;
+      const total=monthEntries.reduce((sum,entry)=>sum+entry.paise,0);
+      const [year,number]=month.split('-').map(Number);
+      const period=monthFormat.format(new Date(year,number-1,1));
+      $('banner-label').textContent=month===monthValue?'Expenses this month':'Expenses for selected month';
+      $('banner-period').textContent=`${period} · sample data`;
+      $('total').textContent=visible?money.format(total/100):'₹ ••••••';
+      $('entry-count').textContent=monthEntries.length;
+      $('search-status').hidden=!query;
+      $('search-status').textContent=query?`${entries.length} matching ${entries.length===1?'expense':'expenses'} in the selected month`:'';
+      $('empty').hidden=entries.length!==0;
+      $('empty-title').textContent=query?'No matching expenses':'Nothing here yet';
+      $('empty-message').textContent=query?'Try a different search or choose another month.':'Add an expense or choose another month.';
+      const rows=$('expense-rows');rows.replaceChildren();
+      entries.forEach((entry,index)=>{
+        const row=document.createElement('tr');
+        const serial=document.createElement('td');serial.className='serial';serial.textContent=index+1;row.append(serial);
+        const date=document.createElement('td');date.append(document.createTextNode(dateFormat.format(parseDate(entry.date))+' '),copyButton('expense date',entry.date));row.append(date);
+        const name=document.createElement('td');name.className='expense-name';name.append(document.createTextNode(entry.name+' '),copyButton('expense name',entry.name));row.append(name);
+        const amount=document.createElement('td');amount.textContent=visible?money.format(entry.paise/100):'₹ ••••••';if(visible)amount.append(' ',copyButton('expense amount',String(entry.paise/100)));row.append(amount);
+        const action=document.createElement('td'), edit=document.createElement('button');edit.type='button';edit.className='link';edit.textContent='Edit';edit.setAttribute('aria-label',`Edit ${entry.name}`);edit.addEventListener('click',()=>openForm(entry.index));action.append(edit);row.append(action);rows.append(row);
+      });
+    }
+    function openForm(index){
+      editingIndex=index;$('expense-form').reset();$('form-error').textContent='';$('form-title').textContent=index===null?'New expense':'Edit expense';
+      if(index===null){$('expense-date').value=$('month').value===monthValue?sampleDate(0):`${$('month').value}-01`;}
+      else {const entry=expenses[index];$('expense-date').value=entry.date;$('expense-name').value=entry.name;$('expense-amount').value=(entry.paise/100).toFixed(2);}
+      $('expense-dialog').showModal();
+    }
+    $('privacy').addEventListener('click',()=>{visible=!visible;$('privacy').setAttribute('aria-pressed',String(visible));$('privacy').textContent=visible?'◉  Hide amounts':'◉  Show amounts';render();});
+    $('month').addEventListener('change',()=>{if(!$('month').value)$('month').value=monthValue;render();});
+    $('expense-search').addEventListener('input',render);
+    $('add-expense').addEventListener('click',()=>openForm(null));
+    $('close-dialog').addEventListener('click',()=>$('expense-dialog').close());
+    $('cancel').addEventListener('click',()=>$('expense-dialog').close());
+    $('expense-form').addEventListener('submit',event=>{
+      event.preventDefault();
+      const name=$('expense-name').value.trim(), amount=Number($('expense-amount').value), paise=Math.round(amount*100);
+      if(!name||!Number.isSafeInteger(paise)||paise<=0){$('form-error').textContent='Enter an expense name and a valid positive amount.';return;}
+      const entry={date:$('expense-date').value,name,paise};
+      if(editingIndex===null)expenses.push(entry);else expenses[editingIndex]=entry;
+      $('month').value=entry.date.slice(0,7);$('expense-search').value='';$('expense-dialog').close();render();
+    });
+    render();
+  </script>
+  <script src="preview-plan-navigation.js"></script>
+</body>
+</html>

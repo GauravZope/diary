@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Security &amp; encryption — My Financial Diary</title>
+  <link rel="stylesheet" href="investment-preview.css">
+  <style>
+    .security-hero{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:27px}
+    .security-hero h2{margin:8px 0;font-size:23px;letter-spacing:-.6px}
+    .security-hero p{margin:0;max-width:620px;color:#c3dfcf;font-size:12px;line-height:1.7}
+    .security-hero .hero-mark{flex:none;width:62px;height:62px;display:grid;place-items:center;border:1px solid #ffffff50;border-radius:20px;background:#ffffff16;font-size:26px}
+    .security-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+    .security-card{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+    .security-card h2{font-size:15px;margin:0;color:#315b48}
+    .security-card p{color:#71877a;font-size:12px;line-height:1.65;margin:0}
+    .security-card .security-icon{width:37px;height:37px;display:grid;place-items:center;border-radius:11px;background:#edf6ed;color:#246f55;font-size:18px}
+    .security-card .requires{font-size:11px;color:#5a7768;background:#f4f8f3;padding:9px 10px;border-radius:8px;width:100%}
+    .security-card button{margin-top:auto}
+    .security-card button:disabled{opacity:.55;cursor:not-allowed}
+    .security-detail{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;margin-top:16px}
+    .security-detail h2{font-size:16px;margin:0 0 8px}
+    .security-detail p,.security-detail li{font-size:12px;line-height:1.7;color:#627d6d}
+    .security-detail a{color:#246d52}
+    .security-detail ul{padding-left:19px;margin:8px 0}
+    .security-detail .warning{margin:12px 0 0}
+    .security-steps{display:grid;gap:9px;margin:14px 0 0}
+    .security-step{display:flex;gap:10px;color:#627d6d;font-size:12px;line-height:1.6}
+    .security-step span{flex:none;width:23px;height:23px;display:grid;place-items:center;border-radius:50%;background:#edf6ed;color:#246f55;font-weight:700;font-size:11px}
+    .security-step strong{color:#315b48}
+    @media(max-width:900px){.security-grid{grid-template-columns:1fr 1fr}.security-detail{grid-template-columns:1fr}}
+    @media(max-width:600px){.security-grid{grid-template-columns:1fr}.security-hero{padding:21px}.security-hero .hero-mark{width:45px;height:45px;border-radius:14px;font-size:20px}}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside aria-label="Planned navigation">
+      <div class="brand"><div class="brand-icon">✳</div><div><strong>MY FINANCIAL</strong><small>DIARY</small></div></div>
+      <div class="nav-label">YOUR SPACE</div>
+      <a class="nav-item" href="dashboard-preview.html"><span class="nav-icon">▦</span> Dashboard</a>
+      <a class="nav-item" href="personal-details-preview.html"><span class="nav-icon">◉</span> Personal details</a>
+      <a class="nav-item" href="investment-preview.html"><span class="nav-icon">◈</span> Investments</a>
+      <a class="nav-item" href="expense-preview.html"><span class="nav-icon">▤</span> Expenses</a>
+      <a class="nav-item" href="loan-preview.html"><span class="nav-icon">▱</span> Loans</a>
+      <div class="nav-label" style="margin-top:27px">CALCULATORS</div>
+      <div class="side-note"><strong>Your diary, your control</strong>Keep recovery information somewhere safe and private.</div>
+    </aside>
+    <main>
+      <header class="topbar"><div class="crumb">Your account &nbsp;/&nbsp; <b>Security &amp; encryption</b></div><div class="profile"><span class="avatar">Y</span><span class="profile-label">Your profile</span></div></header>
+      <div class="intro"><div><div class="eyebrow">YOUR ACCOUNT SECURITY</div><h1>Keep your diary yours.</h1><p class="sub">Plan how to change your unlock methods and protect access to your diary.</p></div><span class="pill">Design preview</span></div>
+      <div class="notice"><strong>Preview only.</strong> Drive storage, passkeys, recovery phrases and encryption are not implemented. No real vault is connected. Actions below are disabled and do not change or delete data.</div>
+      <section class="card hero security-hero">
+        <div><div class="label">SECURITY &amp; RECOVERY</div><h2>A little preparation goes a long way.</h2><p>Keep at least one working unlock method and a separate encrypted backup. Google sign-in alone will not unlock an encrypted diary.</p></div><div class="hero-mark" aria-hidden="true">◇</div>
+      </section>
+      <section aria-labelledby="security-options"><div class="card-head block"><div><h2 id="security-options">Manage encryption</h2><p>Choose what you need to change</p></div><span class="pill stopped">Not connected</span></div>
+        <div class="security-grid">
+          <article class="card security-card">
+            <div class="security-icon" aria-hidden="true">⌁</div><h2>Reset recovery phrase</h2>
+            <p>Create a new recovery phrase if your current one is lost or needs replacing. This changes an unlock method, not the underlying encryption key.</p>
+            <p class="requires"><strong>Requires:</strong> an existing working passkey or the current recovery phrase.</p>
+            <button type="button" class="btn primary" disabled aria-describedby="phrase-availability">Reset recovery phrase</button><p id="phrase-availability">Unavailable in this preview.</p>
+          </article>
+          <article class="card security-card">
+            <div class="security-icon" aria-hidden="true">◉</div><h2>Manage passkeys</h2>
+            <p>Add a passkey on a supported device, or replace a lost passkey after unlocking your diary with another method.</p>
+            <p class="requires"><strong>Requires:</strong> an existing working passkey or the recovery phrase.</p>
+            <button type="button" class="btn" disabled aria-describedby="passkey-availability">Manage passkeys</button><p id="passkey-availability">Unavailable in this preview.</p>
+          </article>
+          <article class="card security-card">
+            <div class="security-icon" aria-hidden="true">↻</div><h2>Rotate encryption key</h2>
+            <p>Create a new vault key and re-encrypt the diary. This is different from changing a recovery phrase or passkey.</p>
+            <p class="requires"><strong>Requires:</strong> an unlocked diary, a verified backup and a safe rotation process.</p>
+            <button type="button" class="btn" disabled aria-describedby="rotation-availability">Rotate encryption key</button><p id="rotation-availability">Unavailable in this preview.</p>
+          </article>
+        </div>
+      </section>
+      <div class="security-detail">
+        <section class="card" aria-labelledby="how-reset-works">
+          <h2 id="how-reset-works">How a future reset would work</h2>
+          <div class="security-steps">
+            <div class="security-step"><span>1</span><div><strong>Unlock your diary</strong><br>Use an existing passkey or your recovery phrase. Google sign-in alone is not enough.</div></div>
+            <div class="security-step"><span>2</span><div><strong>Review your backup</strong><br>Confirm you have a separate encrypted export and the means to unlock it.</div></div>
+            <div class="security-step"><span>3</span><div><strong>Update and verify</strong><br>Set up the replacement and verify it works before removing an old unlock method. The implementation and safe failure recovery remain to be designed.</div></div>
+          </div>
+          <div class="warning">Changing a recovery phrase or rotating a key does not make old exports or retained copies inaccessible with their previous unlock methods. Store or dispose of old backups carefully.</div>
+        </section>
+        <section class="card" aria-labelledby="lost-access">
+          <h2 id="lost-access">Lost every unlock method?</h2>
+          <p>Without a working passkey or the recovery phrase, the existing encrypted diary cannot be unlocked. Google sign-in, Drive access and the app owner cannot restore its encryption key.</p>
+          <p>A backup helps only if you still have a way to unlock that backup. Starting a new diary would not recover the old one; no delete or reset action is available in this preview.</p>
+          <p class="help"><a href="login-preview.html">Return to the sign-in preview</a> · <a href="dashboard-preview.html">Return to dashboard</a></p>
+        </section>
+      </div>
+      <p class="foot">Design concept · No encryption, Drive storage or recovery operations are active.</p>
+    </main>
+  </div>
+  <script src="preview-plan-navigation.js"></script>
+</body>
+</html>

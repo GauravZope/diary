@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scan a document — My Financial Diary</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#fff;color:#172b28;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{padding:24px;max-width:720px;margin:auto}.eyebrow{font-size:10px;font-weight:750;letter-spacing:1.5px;color:#67897a}h1{font-size:23px;letter-spacing:-.6px;margin:7px 0 5px}p{margin:0;color:#71877a;font-size:12px}.note{margin:18px 0;background:#eef5e5;border:1px solid #e1edcf;color:#536d4c;border-radius:9px;padding:10px 12px;font-size:11px}.steps{display:flex;gap:9px;align-items:center;flex-wrap:wrap;font-size:11px;color:#82948a;margin:22px 0}.steps b{color:#327459}.dot{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#e8f5e9;color:#327459;font-weight:700}.line{width:28px;height:1px;background:#dbe8dd}.upload{border:1.5px dashed #bbd5c2;border-radius:12px;background:#fafdfa;text-align:center;padding:30px 16px}.icon{width:44px;height:44px;display:grid;place-items:center;margin:auto;background:#edf7ef;color:#397960;border-radius:13px;font-size:22px}.upload h2{font-size:14px;margin:12px 0 5px}.upload p{font-size:11px}.button{border:1px solid #d8e6db;border-radius:8px;background:#fff;color:#346c50;font:inherit;font-weight:700;font-size:12px;padding:10px 14px;margin-top:16px}.button:disabled{opacity:.55}.tips{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}.tip{background:#f6faf6;border-radius:9px;padding:12px;color:#708579;font-size:11px}.tip strong{display:block;color:#446454;font-size:12px;margin-bottom:4px}.privacy{font-size:11px;color:#788b7f;margin-top:18px}.actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}.primary{background:#176a55;color:#fff;border-color:#176a55}.foot{font-size:10px;color:#899a90;margin-top:16px}@media(max-width:500px){main{padding:20px 17px}.tips{grid-template-columns:1fr}.upload{padding:24px 14px}.actions .button{flex:1}}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">A LITTLE HELP WITH DATA ENTRY</div>
+    <h1 id="scan-heading">Scan a document</h1>
+    <p id="scan-description">Turn information from a document into a starting point for your diary.</p>
+    <div class="note"><strong>Design preview only.</strong> File selection, scanning and importing are not implemented. Please do not use real documents.</div>
+    <div class="steps"><span class="dot">1</span><b>Choose file</b><span class="line"></span><span class="dot">2</span><span>Review text</span><span class="line"></span><span class="dot">3</span><span>Apply details</span></div>
+    <section class="upload" aria-label="Document selection preview">
+      <div class="icon">▤</div><h2 id="upload-heading">Choose a document to scan</h2><p>Supported formats and extraction behaviour are still to be decided.</p>
+      <button class="button" type="button" disabled>Choose a file</button>
+    </section>
+    <div class="tips"><div class="tip"><strong>Clear image, better results</strong>Good lighting and readable text can improve recognition.</div><div class="tip"><strong>You’re in control</strong>Review extracted details before applying anything.</div></div>
+    <p class="privacy">The OCR engine, processing location and privacy behaviour have not yet been implemented or selected.</p>
+    <div class="actions"><button class="button primary" type="button" disabled>Scan document</button></div>
+    <p class="foot">This is an illustrative layout, not a working OCR tool.</p>
+  </main>
+  <script>
+    const scanTypes = {
+      aadhaar: {
+        heading: 'Scan Aadhaar',
+        description: 'Explore how Aadhaar details might be reviewed for your personal profile.',
+        upload: 'Choose an Aadhaar document'
+      },
+      bank: {
+        heading: 'Scan a cheque or bank statement',
+        description: 'Explore how bank account details might be reviewed from a cheque or statement.',
+        upload: 'Choose a cheque or bank statement'
+      },
+      card: {
+        heading: 'Scan a payment card',
+        description: 'Explore card details for review. Avoid capturing CVV or full card numbers.',
+        upload: 'Choose a payment card image'
+      }
+    };
+    const selected = scanTypes[new URLSearchParams(location.search).get('type')];
+    if (selected) {
+      document.getElementById('scan-heading').textContent = selected.heading;
+      document.getElementById('scan-description').textContent = selected.description;
+      document.getElementById('upload-heading').textContent = selected.upload;
+    }
+  </script>
+</body>
+</html>

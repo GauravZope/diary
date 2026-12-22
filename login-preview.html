@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Welcome — My Financial Diary</title>
+  <style>
+    *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;color:#172b28;background:#f4f7f4;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,a{font:inherit}button:focus-visible,a:focus-visible{outline:3px solid #8cc9ae;outline-offset:3px}
+    .page{min-height:100vh;display:grid;grid-template-columns:1fr 1fr}.story{position:relative;overflow:hidden;background:#155d4c;color:white;padding:42px clamp(28px,6vw,90px);display:flex;flex-direction:column;justify-content:space-between}.story:after{content:"";position:absolute;width:420px;height:420px;right:-170px;bottom:-180px;border:1px solid #ffffff20;border-radius:50%;box-shadow:0 0 0 45px #ffffff08,0 0 0 90px #ffffff08;pointer-events:none}
+    .brand{display:flex;gap:11px;align-items:center}.brand-icon{width:39px;height:39px;display:grid;place-items:center;background:#ffffff20;border-radius:12px;font-size:20px}.brand strong{display:block;font-size:13px;letter-spacing:-.3px}.brand small{display:block;color:#bfdacd;font-size:11px}.story-copy{max-width:470px;margin:80px 0}.eyebrow{font-size:10px;font-weight:750;letter-spacing:1.6px;color:#c5e1c4}.story h1{font-size:clamp(35px,4vw,55px);line-height:1.12;letter-spacing:-2px;margin:17px 0}.story p{font-size:15px;line-height:1.75;color:#c5dcd0;max-width:390px}.story-footer{font-size:11px;color:#bbd7c8}
+    .right{display:flex;justify-content:center;align-items:center;padding:40px 30px}.card{width:100%;max-width:410px}.tag{display:inline-block;background:#e8f4e7;color:#386b4d;padding:6px 10px;border-radius:99px;font-size:10px;font-weight:700;letter-spacing:.4px}.card h2{font-size:30px;letter-spacing:-1px;margin:18px 0 7px}.sub{color:#71877a;font-size:13px;margin:0 0 27px}.google{display:flex;align-items:center;justify-content:center;gap:13px;width:100%;min-height:49px;border:1px solid #d9e6db;border-radius:10px;background:white;color:#27463a;font-weight:700;cursor:pointer}.google:disabled{opacity:.55;cursor:not-allowed}.google:hover:not(:disabled){background:#f9fcf9}.google-icon{width:20px;height:20px}
+    .status{font-size:12px;line-height:1.6;margin:16px 0 0;padding:12px 14px;border:1px solid #e1edcf;background:#eef5e5;color:#536d4c;border-radius:9px}.status.error{background:#fff4ef;border-color:#f1d8cc;color:#874d36}.status:empty{display:none}.account{font-weight:700;overflow-wrap:anywhere}.actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px}.secondary{display:inline-block;border:0;padding:0;background:none;color:#236d53;text-decoration:underline;cursor:pointer;font-size:12px}.help{border-top:1px solid #e5eee6;margin-top:28px;padding-top:21px;color:#71877a;font-size:11px;line-height:1.7}.help a{color:#286b52}.footer{color:#94a59b;font-size:11px;margin-top:28px}
+    @media(max-width:720px){.page{display:flex;flex-direction:column}.story{min-height:235px;padding:24px 23px}.story-copy{margin:35px 0 10px}.story h1{font-size:34px;letter-spacing:-1.3px}.story p{font-size:13px;margin-bottom:0}.story-footer{display:none}.right{flex:1;align-items:flex-start;padding:34px 23px calc(35px + env(safe-area-inset-bottom))}.card h2{font-size:27px}}
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="story" aria-label="About My Financial Diary">
+      <div class="brand"><div class="brand-icon">✳</div><div><strong>MY FINANCIAL</strong><small>DIARY</small></div></div>
+      <div class="story-copy"><div class="eyebrow">A LITTLE CLARITY, EVERY DAY</div><h1>Your finances.<br>Your story.</h1><p>A thoughtful space to bring your financial life together, one step at a time.</p></div>
+      <div class="story-footer">A design concept for your financial journey.</div>
+    </section>
+    <main class="right"><div class="card">
+      <span class="tag">MY FINANCIAL DIARY</span>
+      <h2>Welcome to your diary.</h2>
+      <p class="sub">Sign in to get started with your personal financial space.</p>
+      <button class="google" id="sign-in" type="button" disabled>
+        <svg class="google-icon" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285f4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11c-.5 2.5-1.9 4.7-4.1 6.1v5.1h6.6c3.9-3.6 6.1-8.8 6.1-14.9z"/><path fill="#34a853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.1 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3C9.2 39.4 16.1 44 24 44z"/><path fill="#fbbc05" d="M12.6 27.5a12 12 0 0 1 0-7V15.2H5.8a20 20 0 0 0 0 17.6z"/><path fill="#ea4335" d="M24 12.1c3 0 5.7 1 7.8 3l5.8-5.8A19.3 19.3 0 0 0 24 4C16.1 4 9.2 8.6 5.8 15.2l6.8 5.3c1.6-4.8 6.1-8.4 11.4-8.4z"/></svg>
+        Continue with Google
+      </button>
+      <p class="status" id="status" role="status" aria-live="polite">Checking sign-in configuration…</p>
+      <div class="actions"><button class="secondary" id="sign-out" type="button" hidden>Sign out</button><a class="secondary" href="dashboard-preview.html">View dashboard design without signing in</a><a class="secondary" id="security-link" href="security-preview.html" hidden>Encryption &amp; recovery preview</a></div>
+      <div class="help"><strong>About this preview</strong><br>Google sign-in requires a configured Firebase project and an authorised web origin. The dashboard is a standalone design and is not protected by this sign-in. No financial records are saved or synced here.</div>
+      <div class="footer">Designed for a clearer financial picture.</div>
+    </div></main>
+  </div>
+  <script src="preview-session.js"></script>
+  <script type="module">
+    const signInButton = document.getElementById('sign-in');
+    const signOutButton = document.getElementById('sign-out');
+    const securityLink = document.getElementById('security-link');
+    const status = document.getElementById('status');
+    function showStatus(message, isError = false) {
+      status.textContent = message;
+      status.classList.toggle('error', isError);
+    }
+
+      try {
+        const { auth, sdk: { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } } = await previewSession.getAuthSession();
+        onAuthStateChanged(auth, user => {
+          signInButton.hidden = Boolean(user);
+          signOutButton.hidden = !user;
+          securityLink.hidden = !user;
+          if (user) showStatus(`Signed in as ${user.displayName || user.email || 'your Google account'}. This does not yet protect or sync the preview.`);
+          else showStatus('Ready to sign in. This preview uses a browser-session login.');
+          signInButton.disabled = false;
+        }, error => { securityLink.hidden = true; showStatus(`Unable to check sign-in status (${error.code || 'unknown error'}).`, true); });
+        signInButton.addEventListener('click', () => {
+          signInButton.disabled = true;
+          const signIn = signInWithPopup(auth, new GoogleAuthProvider());
+          signIn.catch(error => showStatus(`Google sign-in failed (${error.code || 'unknown error'}). Check the provider, authorised domain and browser popup settings.`, true))
+            .finally(() => { signInButton.disabled = false; });
+        });
+        signOutButton.addEventListener('click', async () => {
+          signOutButton.disabled = true;
+          try {
+            await signOut(auth);
+            try { previewSession.writeDob(''); }
+            catch { showStatus('Signed out, but could not clear the tab’s date of birth. Clear browser storage manually.', true); }
+          }
+          catch (error) { showStatus(`Sign-out failed (${error.code || 'unknown error'}).`, true); }
+          finally { signOutButton.disabled = false; }
+        });
+      } catch (error) {
+        showStatus(`Could not initialise Google sign-in: ${error.message || error.code || 'network or configuration error'}`, true);
+      }
+  </script>
+</body>
+</html>

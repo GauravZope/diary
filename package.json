@@ -1,0 +1,15 @@
+{
+  "name": "my-financial-diary",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:vault": "esbuild vault-crypto.mjs --bundle --format=esm --platform=browser --outfile=assets/vault-crypto.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@scure/bip39": "2.5.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

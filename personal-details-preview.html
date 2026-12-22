@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Personal details — My Financial Diary</title>
+  <style>
+    :root{color-scheme:light;--ink:#172b28;--muted:#75877e;--green:#146a55;--line:#e6eeea;--bg:#f4f7f4}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    .shell{max-width:1600px;margin:auto;display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+    aside{background:#fff;border-right:1px solid var(--line);padding:30px 18px;display:flex;flex-direction:column}
+    .brand{display:flex;gap:11px;align-items:center;padding:0 6px 38px}.brand-icon{width:37px;height:37px;display:grid;place-items:center;background:var(--green);color:white;border-radius:12px;font-size:19px}.brand strong{display:block;font-size:13px;letter-spacing:-.3px}.brand small{display:block;color:#778783;font-size:11px}
+    .nav-label{font-size:10px;font-weight:700;letter-spacing:1.5px;color:#85968d;margin:4px 12px 12px}
+    .nav-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:9px;color:#71817c;font-size:13px;margin:2px 0;text-decoration:none}
+    .nav-item.active{color:#176b56;background:#edf6f0;font-weight:700}.nav-icon{width:18px;text-align:center;font-size:16px}
+    .side-note{margin-top:auto;background:#f2f7f2;border-radius:13px;padding:16px;color:#60756b;font-size:11px}.side-note strong{display:block;color:#2b574b;font-size:12px;margin-bottom:4px}
+    main{min-width:0;padding:27px 38px 55px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding-bottom:22px}
+    .crumb{color:#75877e;font-size:12px}.crumb b{color:#36544a;font-weight:600}.profile{display:flex;align-items:center;gap:10px;color:#425b53;font-size:12px;font-weight:600}
+    .avatar{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#dfede2;color:#306450;font-weight:700}
+    .intro{display:flex;align-items:end;justify-content:space-between;gap:20px;margin:30px 0 23px}.eyebrow{font-size:10px;letter-spacing:1.6px;font-weight:750;color:#67897a;text-transform:uppercase}
+    h1{font-size:29px;letter-spacing:-1.1px;line-height:1.2;margin:7px 0 6px}.sub{color:#6e8178;margin:0;font-size:13px}
+    .preview-tag{background:#e8f4e7;color:#386b4d;border-radius:99px;padding:7px 12px;font-size:11px;font-weight:700;white-space:nowrap}
+    .notice{background:#eef5e5;border:1px solid #e1edcf;border-radius:9px;padding:11px 14px;color:#536d4c;font-size:12px;margin-bottom:20px}
+    .workspace{display:grid;grid-template-columns:215px minmax(0,1fr);gap:20px;align-items:start}
+    .jump{position:sticky;top:20px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:17px}
+    .jump h2{margin:0 0 6px;font-size:13px}.jump p{font-size:11px;color:var(--muted);margin:0 0 13px}.jump a{display:flex;gap:10px;color:#526b60;text-decoration:none;padding:9px 5px;border-radius:7px;font-size:12px;line-height:1.3}
+    .jump a:hover{background:#f1f7f2;color:#146a55}.jump a span{color:#8aa79a;font-size:10px;font-weight:700}
+    .jump-note{border-top:1px solid var(--line);margin-top:10px;padding-top:13px;font-size:11px;color:#71877a}
+    .sections{display:grid;gap:13px;min-width:0}.section{scroll-margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+    summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:14px;padding:19px 22px}summary::-webkit-details-marker{display:none}
+    summary:hover{background:#fbfdfb}summary:focus-visible,a:focus-visible{outline:3px solid #8cc9ae;outline-offset:-3px}
+    .number{width:35px;height:35px;border-radius:11px;background:#edf7ef;color:#397960;display:grid;place-items:center;font-size:11px;font-weight:750;flex:none}
+    .heading{flex:1;min-width:0}.heading h2{font-size:15px;margin:0;letter-spacing:-.2px}.heading p{font-size:11px;color:#73867c;margin:3px 0 0}
+    .chevron{color:#719385;font-size:19px;transform:rotate(0)}details[open] .chevron{transform:rotate(180deg)}
+    .content{border-top:1px solid #edf2ee;padding:21px 22px 24px}fieldset{border:0;padding:0;margin:0;min-width:0}fieldset:disabled{opacity:1}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.full{grid-column:1/-1}
+    label,.field-label{display:block;color:#385247;font-size:12px;font-weight:650;margin-bottom:7px}.required{color:#ac6b50}.hint{color:#73867c;font-size:11px;margin:6px 0 0}
+    input,select{width:100%;height:40px;border:1px solid #dfe9e2;border-radius:8px;background:#fbfdfb;padding:0 11px;font:inherit;font-size:12px;color:#486256;opacity:1;-webkit-text-fill-color:#486256}
+    input::placeholder{color:#91a298;-webkit-text-fill-color:#91a298}input[type=checkbox]{width:15px;height:15px;accent-color:var(--green);vertical-align:middle}
+    select{appearance:auto}.inline{display:flex;align-items:center;gap:8px;color:#62796d;font-size:12px}.inline label{margin:0;font-weight:500}
+    .split{display:grid;grid-template-columns:85px 1fr;gap:8px}.subheading{font-size:12px;font-weight:750;color:#37594a;margin:22px 0 13px}.divider{border:0;border-top:1px solid #edf2ee;margin:22px 0}
+    .table-wrap{overflow-x:auto;border:1px solid #edf2ee;border-radius:9px}table{width:100%;border-collapse:collapse;min-width:630px;text-align:left}th{background:#f7faf7;color:#627d6d;font-size:10px;font-weight:700;white-space:nowrap}td,th{padding:10px;border-bottom:1px solid #edf2ee}tr:last-child td{border-bottom:0}td{font-size:11px;color:#73877a}td input,td select{min-width:100px;height:35px}
+    .language{min-width:420px}.language input[type=checkbox]{min-width:0}.language th:not(:first-child),.language td:not(:first-child){text-align:center}
+    .add{margin-top:14px;border:1px dashed #bbd5c2;border-radius:8px;padding:9px 12px;background:#f9fcf8;color:#4a8062;font-size:11px;font-weight:700}
+    .nested{background:#fbfdfb;border:1px solid #eaf1eb;border-radius:10px;padding:16px}.nested+.nested{margin-top:13px}.nested h3{margin:0 0 15px;font-size:12px;color:#335d4b}
+    .safety{border-left:3px solid #9abf81;padding:9px 12px;margin:0 0 18px;background:#f5f9ef;color:#5d7555;font-size:11px}
+    .foot{font-size:11px;color:#879990;margin:22px 0 0;text-align:center}
+    @media(max-width:1050px){main{padding:24px}.workspace{grid-template-columns:minmax(0,1fr)}.jump{position:static;min-width:0}.jump nav{display:flex;overflow-x:auto;gap:4px}.jump a{white-space:nowrap}.jump-note{display:none}}
+    .section{position:relative}.section summary{padding-right:100px}.section[data-ocr][data-editing=true] summary{padding-right:158px}.section-actions{position:absolute;right:43px;top:20px;display:flex;gap:6px;align-items:center}.edit-section,.scan-section{border:0;background:#edf7ef;color:#24674d;border-radius:7px;padding:6px 10px;font:inherit;font-size:11px;font-weight:700;cursor:pointer}.scan-section{border:1px solid #cfe2d4;background:white}.edit-section:focus-visible,.scan-section:focus-visible,.copy:focus-visible{outline:3px solid #8cc9ae;outline-offset:2px}
+    .control-wrap{position:relative;min-width:0}.control-wrap input:not([type=checkbox]):not([type=radio]),.control-wrap select{padding-right:43px}.copy{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#4b8064;border-radius:6px;padding:6px;min-width:31px;cursor:pointer;font:inherit;font-size:14px;line-height:1}.copy:hover{background:#e8f4e7}.copy.text-style{font-size:10px;font-weight:700}.control-wrap:has(input[type=checkbox]),.control-wrap:has(input[type=radio]){display:inline-flex;align-items:center;gap:2px}.control-wrap:has(input[type=checkbox]) .copy,.control-wrap:has(input[type=radio]) .copy{position:static;transform:none}.radio-group{display:flex;flex-wrap:wrap;gap:14px;align-items:center;min-height:40px}.radio-group label{display:flex;gap:5px;align-items:center;margin:0;font-weight:500}.radio-group input{width:15px;height:15px;accent-color:var(--green)}input[readonly]{background:#f5f8f5}
+    .copy-styles{display:flex;align-items:center;gap:9px;flex-wrap:wrap;color:#536d4c;font-size:11px;margin-top:8px}.copy-styles select{width:auto;height:30px;background:#fff;font-size:11px}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:5;background:#204f3f;color:white;border-radius:8px;padding:10px 15px;box-shadow:0 6px 25px #163a292e;font-size:12px}.toast:empty{display:none}.mobile-dashboard{display:none}
+    .close-dialog:focus-visible{outline:3px solid #8cc9ae;outline-offset:2px}.ocr-dialog{width:min(720px,calc(100% - 24px));max-width:none;max-height:calc(100% - 24px);padding:0;border:1px solid #e6eeea;border-radius:15px;box-shadow:0 18px 70px #112c2060;overflow:hidden}.ocr-dialog::backdrop{background:#102a2080}.dialog-bar{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid #edf2ee;color:#4b6a5a;font-size:12px;font-weight:700}.close-dialog{border:0;background:#f1f7f2;color:#426b55;border-radius:7px;min-width:36px;min-height:36px;font-size:20px;cursor:pointer}.ocr-dialog iframe{display:block;width:100%;height:min(650px,calc(100vh - 100px));border:0}
+    @media(max-width:720px){.shell{display:block}.shell>aside{padding:13px 18px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;border-right:0;border-bottom:1px solid var(--line)}.mobile-dashboard{display:block;color:#176b56;font-size:12px;text-decoration:none}.brand{padding:0}.nav-label,.nav-item,.side-note{display:none}main{padding:20px 16px calc(35px + env(safe-area-inset-bottom))}.topbar{padding-bottom:16px}.intro{align-items:flex-start;margin:24px 0 20px}h1{font-size:24px}.profile-label{display:none}.grid,.grid.three{grid-template-columns:1fr}.full{grid-column:auto}.content{padding:18px 16px}summary{padding:17px 16px}.section summary{padding-right:95px}.section[data-ocr][data-editing=true] summary{padding-right:150px}.section-actions{right:36px;top:17px}.jump{padding:14px}.jump nav{padding-bottom:4px}.notice{line-height:1.55}}
+    @media(max-width:380px){.intro{flex-direction:column}}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside aria-label="Planned navigation">
+      <div class="brand"><div class="brand-icon">✳</div><div><strong>MY FINANCIAL</strong><small>DIARY</small></div></div>
+      <a class="mobile-dashboard" href="dashboard-preview.html">Dashboard</a>
+      <div class="nav-label">YOUR SPACE</div>
+      <a class="nav-item" href="dashboard-preview.html"><span class="nav-icon">▦</span> Dashboard</a>
+      <div class="nav-item active" aria-current="page"><span class="nav-icon">◉</span> Personal details</div>
+      <div class="nav-item"><span class="nav-icon">◈</span> Investments</div>
+      <div class="nav-item"><span class="nav-icon">▤</span> Expenses</div>
+      <div class="nav-item"><span class="nav-icon">▱</span> Loans</div>
+      <div class="nav-label" style="margin-top:27px">PLAN AHEAD</div>
+      <div class="nav-item"><span class="nav-icon">◷</span> Retirement</div>
+      <div class="nav-item"><span class="nav-icon">↗</span> Inflation</div>
+      <div class="side-note"><strong>Your finances, your space</strong>A little clarity today for a more confident tomorrow.</div>
+    </aside>
+    <main>
+      <header class="topbar"><div class="crumb">Your space &nbsp;/&nbsp; <b>Personal details</b></div><div class="profile"><span class="avatar">Y</span><span class="profile-label">Your profile</span></div></header>
+      <div class="intro"><div><div class="eyebrow">YOUR PERSONAL PROFILE</div><h1>All about you.</h1><p class="sub">Your important details, thoughtfully organised in one place.</p></div><span class="preview-tag">✦ Design preview</span></div>
+      <div class="notice"><strong>Interactive design preview.</strong> Use fictional information only. Date of birth is kept in this tab's session when you choose Done, to share age with Investments; it is cleared on logout. Other edits are lost on refresh. Nothing is synced. Copying places data on your device’s clipboard.
+        <div class="copy-styles"><label for="copy-style" style="margin:0">Try a copy style:</label><select id="copy-style"><option value="overlap">Overlapping squares</option><option value="clipboard">Clipboard symbol</option><option value="text">Text: Copy</option></select></div>
+      </div>
+      <div class="workspace">
+        <aside class="jump" aria-label="Jump to a section"><h2>In this profile</h2><p>Choose a section to explore</p><nav>
+          <a href="#personal"><span>01</span> Personal details</a><a href="#contact"><span>02</span> Contact &amp; address</a><a href="#identity"><span>03</span> Identity &amp; statutory</a><a href="#education"><span>04</span> Education</a><a href="#work"><span>05</span> Work experience</a><a href="#family"><span>06</span> Family details</a><a href="#bank"><span>07</span> Bank accounts</a><a href="#cards"><span>08</span> Payment cards</a><a href="#other-addresses"><span>09</span> Important addresses</a>
+        </nav><div class="jump-note">Sections marked optional can be completed only when relevant.</div></aside>
+        <div class="sections">
+          <details class="section" id="personal" data-ocr="aadhaar" open><summary><span class="number">01</span><span class="heading"><h2>Personal details</h2><p>The basics about you and your identity</p></span><span class="chevron">⌄</span></summary>
+            <div class="content"><fieldset disabled><div class="grid">
+              <div><label for="full-name">Full name <span class="required">*</span></label><input id="full-name" placeholder="As per official ID"><p class="hint">Letters and spaces, 2–100 characters</p></div>
+              <div><label for="father-name">Father’s name <span class="required">*</span></label><input id="father-name" placeholder="Enter name"><p class="hint">Letters, spaces and dots, 2–100 characters</p></div>
+              <div><label for="mother-name">Mother’s name <span class="required">*</span></label><input id="mother-name" placeholder="Enter name"></div>
+              <div><label for="dob">Date of birth <span class="required">*</span></label><input id="dob" placeholder="DD/MM/YYYY"><p class="hint">A valid date in the past</p></div>
+              <div><label for="age">Age</label><input id="age" data-calculated placeholder="Calculated from date of birth"><p class="hint">Automatically calculated</p></div>
+              <div><label for="gender">Gender <span class="required">*</span></label><select id="gender"><option>Select gender</option><option>Male</option><option>Female</option><option>Other</option></select></div>
+              <div><label for="marital">Marital status <span class="required">*</span></label><select id="marital"><option>Select status</option><option>Single</option><option>Married</option><option>Divorced</option><option>Widowed</option><option>Other</option></select></div>
+              <div id="spouse-field" hidden><label for="spouse-name">Spouse’s name</label><input id="spouse-name" placeholder="Enter name"><p class="hint">Shown when marital status is married.</p></div>
+              <div><label for="nationality">Nationality <span class="required">*</span></label><input id="nationality" value="Indian"></div>
+              <div><label for="blood">Blood group <span style="font-weight:400;color:#81958a">(optional)</span></label><select id="blood"><option>Select blood group</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option></select></div>
+              <div class="full"><span class="field-label">Languages known <span class="required">*</span></span><div class="table-wrap" data-copy-exempt><table class="language"><thead><tr><th>Language</th><th>Read</th><th>Write</th><th>Speak</th></tr></thead><tbody><tr><td><select aria-label="Language"><option>Select a language</option></select></td><td><input aria-label="Read language" type="checkbox"></td><td><input aria-label="Write language" type="checkbox"></td><td><input aria-label="Speak language" type="checkbox"></td></tr></tbody></table></div><button class="add" type="button">+ Add language</button></div>
+            </div></fieldset></div>
+          </details>
+          <details class="section" id="contact"><summary><span class="number">02</span><span class="heading"><h2>Contact &amp; address</h2><p>Phone numbers, email and where you live</p></span><span class="chevron">⌄</span></summary>
+            <div class="content"><fieldset disabled><div class="grid">
+              <div><label for="mobile">Mobile number <span class="required">*</span></label><div class="split"><input aria-label="Mobile area code" value="+91"><input id="mobile" placeholder="10-digit number"></div></div>
+              <div><label for="emergency">Alternate / emergency number <span class="required">*</span></label><div class="split"><input aria-label="Emergency area code" value="+91"><input id="emergency" placeholder="10-digit number"></div><p class="hint">Use a different number from your primary mobile.</p></div>
+              <div class="full"><label for="email">Email address <span class="required">*</span></label><input id="email" placeholder="you@example.com"><button class="add" type="button">+ Add another email</button></div>
+            </div><div class="subheading">Current / present address <span class="required">*</span></div><div class="grid three">
+              <div><label for="house">House / flat no.</label><input id="house" placeholder="House or flat number"></div><div><label for="street">Street</label><input id="street" placeholder="Street name"></div><div><label for="locality">Area / locality</label><input id="locality" placeholder="Area or locality"></div><div><label for="city">City</label><input id="city" placeholder="City"></div><div><label for="state">State</label><input id="state" placeholder="State"></div><div><label for="pin">PIN code</label><input id="pin" placeholder="6-digit PIN"></div>
+            </div><hr class="divider"><div class="subheading">Permanent address <span class="required">*</span></div><div class="inline"><input id="same" type="checkbox"><label for="same">Same as current address</label></div><div class="grid three" style="margin-top:15px">
+              <div><label for="perm-house">House / flat no.</label><input id="perm-house" placeholder="House or flat number"></div><div><label for="perm-street">Street</label><input id="perm-street" placeholder="Street name"></div><div><label for="perm-locality">Area / locality</label><input id="perm-locality" placeholder="Area or locality"></div><div><label for="perm-city">City</label><input id="perm-city" placeholder="City"></div><div><label for="perm-state">State</label><input id="perm-state" placeholder="State"></div><div><label for="perm-pin">PIN code</label><input id="perm-pin" placeholder="6-digit PIN"></div>
+            </div></fieldset></div>
+          </details>
+          <details class="section" id="identity"><summary><span class="number">03</span><span class="heading"><h2>Identity &amp; statutory details</h2><p>Fill in details that apply to you</p></span><span class="chevron">⌄</span></summary>
+            <div class="content"><div class="safety">Sensitive identifiers require careful protection. Storage and access controls will be designed before implementation.</div><fieldset disabled><div class="grid">
+              <div><label for="aadhaar">Aadhaar number <span style="font-weight:400;color:#81958a">(optional)</span></label><input id="aadhaar" type="password" placeholder="12 digits"></div>
+              <div><label for="pan">PAN card number</label><input id="pan" type="password" placeholder="10-character PAN"><p class="hint">Required for payroll, if applicable.</p></div>
+              <div class="full"><label for="passport">Passport number <span style="font-weight:400;color:#81958a">(optional)</span></label><input id="passport" type="password" placeholder="8-character passport number"></div>
+              <div><label for="passport-from">Passport valid from</label><input id="passport-from" placeholder="DD/MM/YYYY"></div><div><label for="passport-till">Passport valid till</label><input id="passport-till" placeholder="DD/MM/YYYY"></div>
+              <div><label for="uan">UAN number</label><input id="uan" type="password" placeholder="12 digits, if applicable"></div><div><label for="pf">PF number</label><input id="pf" type="password" placeholder="If previously employed"></div><div><label for="pran">PRAN number</label><input id="pran" type="password" placeholder="12 digits, if applicable"></div>
+            </div></fieldset></div>
+          </details>
+          <details class="section" id="education"><summary><span class="number">04</span><span class="heading"><h2>Educational qualifications</h2><p>Start with your highest qualification</p></span><span class="chevron">⌄</span></summary>
+            <div class="content"><fieldset disabled><div class="table-wrap"><table><thead><tr><th>Level</th><th>Qualification / degree</th><th>Board / university</th><th>School / college</th><th>Year</th><th>Result</th></tr></thead><tbody>
+              <tr><td>Post-graduation</td><td><input aria-label="Post-graduation degree" placeholder="Degree"></td><td><input aria-label="Post-graduation university" placeholder="University"></td><td><input aria-label="Post-graduation college" placeholder="College"></td><td><input aria-label="Post-graduation year" placeholder="YYYY"></td><td><input aria-label="Post-graduation result" placeholder="% or CGPA"></td></tr>
+              <tr><td>Graduation</td><td><input aria-label="Graduation degree" placeholder="Degree"></td><td><input aria-label="Graduation university" placeholder="University"></td><td><input aria-label="Graduation college" placeholder="College"></td><td><input aria-label="Graduation year" placeholder="YYYY"></td><td><input aria-label="Graduation result" placeholder="% or CGPA"></td></tr>
+              <tr><td>Class XII</td><td><input aria-label="Class XII qualification" placeholder="Qualification"></td><td><input aria-label="Class XII board" placeholder="Board"></td><td><input aria-label="Class XII school" placeholder="School"></td><td><input aria-label="Class XII year" placeholder="YYYY"></td><td><input aria-label="Class XII result" placeholder="% or CGPA"></td></tr>
+              <tr><td>Class X</td><td><input aria-label="Class X qualification" placeholder="Qualification"></td><td><input aria-label="Class X board" placeholder="Board"></td><td><input aria-label="Class X school" placeholder="School"></td><td><input aria-label="Class X year" placeholder="YYYY"></td><td><input aria-label="Class X result" placeholder="% or CGPA"></td></tr>
+            </tbody></table></div><p class="hint">Scroll sideways to see every column on smaller screens. Result type and validation are to be finalised.</p></fieldset></div>
+          </details>
+          <details class="section" id="work"><summary><span class="number">05</span><span class="heading"><h2>Work experience</h2><p>Current and previous employment, if applicable</p></span><span class="chevron">⌄</span></summary>
+            <div class="content"><fieldset disabled><div class="grid"><div><label for="years">Total experience · years</label><input id="years" data-calculated placeholder="Calculated"></div><div><label for="months">Total experience · months</label><input id="months" data-calculated placeholder="Calculated"></div><div class="full"><p class="hint">Calculated from complete employment date ranges; overlapping months are counted once. Duration uses the difference between start and end months.</p></div><div class="full"><label for="last-employer">Current / last employer</label><input id="last-employer" placeholder="Employer name"></div></div><div class="subheading">Employment entry</div><div class="nested employment-entry"><div class="grid">
+              <div><label for="employer">Employer name</label><input id="employer" placeholder="Name of employer"></div><div><label for="designation">Designation</label><input id="designation" placeholder="Your role"></div><div class="full"><label for="employer-address">Employer address</label><input id="employer-address" placeholder="Employer address"></div><div><label for="work-from">From</label><input id="work-from" placeholder="MM/YYYY"></div><div><label for="work-to">To</label><input id="work-to" placeholder="MM/YYYY"></div>
+            </div></div><button class="add" data-repeat="employment-entry" type="button">+ Add previous employment</button></fieldset></div>
+          </details>
+          <details class="section" id="family"><summary><span class="number">06</span><span class="heading"><h2>Family details</h2><p>Optional information for HR or insurance</p></span><span class="chevron">⌄</span></summary>
+            <div class="content"><fieldset disabled><div class="table-wrap"><table><thead><tr><th>Relation</th><th>Full name</th><th>Date of birth</th><th>Age</th><th>Occupation</th></tr></thead><tbody>
+              <tr><td>Father</td><td><input aria-label="Father full name" placeholder="Full name"></td><td><input aria-label="Father date of birth" placeholder="DD/MM/YYYY"></td><td><input aria-label="Father age" data-calculated placeholder="Auto"></td><td><input aria-label="Father occupation" placeholder="Occupation"></td></tr>
+              <tr><td>Mother</td><td><input aria-label="Mother full name" placeholder="Full name"></td><td><input aria-label="Mother date of birth" placeholder="DD/MM/YYYY"></td><td><input aria-label="Mother age" data-calculated placeholder="Auto"></td><td><input aria-label="Mother occupation" placeholder="Occupation"></td></tr>
+              <tr><td>Spouse</td><td><input aria-label="Spouse full name" placeholder="Full name"></td><td><input aria-label="Spouse date of birth" placeholder="DD/MM/YYYY"></td><td><input aria-label="Spouse age" data-calculated placeholder="Auto"></td><td><input aria-label="Spouse occupation" placeholder="Occupation"></td></tr>
+              <tr><td><select aria-label="Family member relation"><option>Child / sibling</option><option>Child</option><option>Sibling</option></select></td><td><input aria-label="Family member full name" placeholder="Full name"></td><td><input aria-label="Family member date of birth" placeholder="DD/MM/YYYY"></td><td><input aria-label="Family member age" data-calculated placeholder="Auto"></td><td><input aria-label="Family member occupation" placeholder="Occupation"></td></tr>
+            </tbody></table></div><button class="add" type="button">+ Add family member</button></fieldset></div>
+          </details>
+          <details class="section" id="bank" data-ocr="bank"><summary><span class="number">07</span><span class="heading"><h2>Bank account details</h2><p>For payroll and reimbursements, if applicable</p></span><span class="chevron">⌄</span></summary>
+            <div class="content"><fieldset disabled><div class="nested"><h3>Bank account 01</h3><div class="grid">
+              <div><label for="holder">Account holder name</label><input id="holder" placeholder="As per bank records"></div><div><label for="bank-name">Bank name</label><input id="bank-name" placeholder="Bank name"></div><div><label for="branch">Branch</label><input id="branch" placeholder="Branch name"></div><div><label for="ifsc">IFSC code</label><input id="ifsc" placeholder="11-character IFSC"></div><div><label for="account">Account number</label><input id="account" type="password" placeholder="9–18 digits"></div><div><label for="confirm-account">Confirm account number</label><input id="confirm-account" type="password" placeholder="Re-enter account number"></div>
+            </div></div><button class="add" type="button">+ Add another bank account</button></fieldset></div>
+          </details>
+          <details class="section" id="cards" data-ocr="card"><summary><span class="number">08</span><span class="heading"><h2>Payment card details</h2><p>Optional credit and debit card information</p></span><span class="chevron">⌄</span></summary>
+            <div class="content"><div class="safety"><strong>Security note:</strong> Full card numbers and CVV are especially sensitive. Use fictional information only; this preview does not save data and disables CVV entry. Whether full card data is needed requires a separate security and compliance decision.</div><fieldset disabled><div class="nested"><h3>Card 01</h3><div class="grid">
+              <div><span class="field-label">Card category</span><div class="radio-group" role="radiogroup" aria-label="Card category"><label><input type="radio" name="category" value="Credit"> Credit</label><label><input type="radio" name="category" value="Debit"> Debit</label><label><input type="radio" name="category" value="Other"> Other</label></div></div>
+              <div><label for="issuer">Issuing bank</label><input id="issuer" placeholder="Bank name"></div>
+              <div><label for="network">Card network</label><select id="network"><option>Select network</option><option>RuPay</option><option>Visa</option><option>Mastercard</option><option>Maestro</option><option>American Express</option><option>Diners Club</option></select></div>
+              <div><label for="card-name">Name on card</label><input id="card-name" placeholder="Name as printed on card"></div>
+              <div><label for="card-number">Card number</label><input id="card-number" type="password" placeholder="Full number — design placeholder"><p class="hint">Example display: XXXX-XXXX-XXXX-1234</p></div>
+              <div><label for="expiry">Expiry date</label><input id="expiry" placeholder="MM/YY"></div>
+              <div><label for="cvv">CVV / CVC</label><input id="cvv" type="password" data-never-edit placeholder="Not collected in this preview"><p class="hint">Do not retain CVV after authorization.</p></div>
+              <div class="credit-only" hidden><label for="limit">Credit limit (INR)</label><input id="limit" placeholder="₹"><p class="hint">Shown for credit cards.</p></div>
+              <div class="debit-only" hidden><label for="linked">Linked account type</label><select id="linked"><option>Select account type</option><option>Savings account</option><option>Current account</option><option>Salary account</option></select><p class="hint">Shown for debit cards.</p></div>
+            </div></div><button class="add" type="button">+ Add another card</button></fieldset></div>
+          </details>
+          <details class="section" id="other-addresses"><summary><span class="number">09</span><span class="heading"><h2>Other important addresses</h2><p>Keep additional addresses together</p></span><span class="chevron">⌄</span></summary>
+            <div class="content"><fieldset disabled><div class="nested address-entry"><h3>Important address 01</h3><div class="grid">
+              <div><label for="address-label">Address label</label><input id="address-label" placeholder="e.g. Office, family or other"></div>
+              <div><label for="address-contact">Contact name</label><input id="address-contact" placeholder="Optional contact"></div>
+              <div><label for="address-house">House / building</label><input id="address-house" placeholder="House or building"></div>
+              <div><label for="address-street">Street</label><input id="address-street" placeholder="Street name"></div>
+              <div><label for="address-area">Area / locality</label><input id="address-area" placeholder="Area or locality"></div>
+              <div><label for="address-city">City</label><input id="address-city" placeholder="City"></div>
+              <div><label for="address-state">State</label><input id="address-state" placeholder="State"></div>
+              <div><label for="address-pin">PIN code</label><input id="address-pin" placeholder="6-digit PIN"></div>
+              <div class="full"><label for="address-notes">Notes</label><input id="address-notes" placeholder="Optional notes"></div>
+            </div></div><button class="add" data-repeat="address-entry" type="button">+ Add another address</button></fieldset></div>
+          </details>
+        </div>
+      </div>
+      <p class="foot">Design concept · Only date of birth is kept for this tab session. Fields and security are subject to refinement.</p>
+    </main>
+  </div>
+  <div class="toast" role="status" aria-live="polite"></div>
+  <dialog class="ocr-dialog" id="ocr-dialog" aria-label="Scan document preview">
+    <div class="dialog-bar"><span id="ocr-title">Document scan preview</span><button class="close-dialog" id="close-ocr" type="button" aria-label="Close document scan preview">×</button></div>
+    <iframe title="Document scanning design preview"></iframe>
+  </dialog>
+  <script src="preview-session.js"></script>
+  <script>
+    const ocrDialog = document.getElementById('ocr-dialog');
+    document.getElementById('close-ocr').addEventListener('click', () => ocrDialog.close());
+    const toast = document.querySelector('.toast');
+    let toastTimer;
+    function announce(message) {
+      toast.textContent = message;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.textContent = ''; }, 2500);
+    }
+
+    const styles = { overlap: '⧉', clipboard: '📋', text: 'Copy' };
+    function updateCopyStyle() {
+      const style = document.getElementById('copy-style').value;
+      document.querySelectorAll('.copy').forEach(button => {
+        button.textContent = styles[style];
+        button.classList.toggle('text-style', style === 'text');
+      });
+    }
+    document.getElementById('copy-style').addEventListener('change', updateCopyStyle);
+
+    function addCopyControls(container) {
+      container.querySelectorAll('input, select').forEach(control => {
+        if (control.closest('.control-wrap, [data-copy-exempt]') || control.matches('select, input[type=radio], [data-calculated]')) return;
+        const label = control.labels?.[0]?.textContent.trim().replace(/\s*\*$/, '') || control.getAttribute('aria-label') || 'field';
+        const wrapper = document.createElement('span');
+        wrapper.className = 'control-wrap';
+        control.before(wrapper);
+        wrapper.append(control);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'copy';
+        button.setAttribute('aria-label', `Copy ${label}`);
+        button.title = `Copy ${label}`;
+        button.addEventListener('click', async event => {
+          event.preventDefault();
+          let value;
+          if (control.type === 'checkbox') value = control.checked ? 'Yes' : 'No';
+          else if (control.type === 'radio') value = control.checked ? control.value : '';
+          else if (control.tagName === 'SELECT') value = control.selectedIndex === 0 && control.options[0].textContent.startsWith('Select') ? '' : control.value;
+          else value = control.value;
+          if (!value) { announce('Nothing to copy yet'); return; }
+          try {
+            if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+            await navigator.clipboard.writeText(value);
+            announce('Copied to clipboard');
+          } catch {
+            announce('Could not copy. Check clipboard permissions.');
+          }
+        });
+        wrapper.append(button);
+      });
+      updateCopyStyle();
+    }
+
+    function setEditing(section, editing) {
+      section.dataset.editing = String(editing);
+      section.querySelectorAll('.content input, .content select').forEach(control => {
+        if (control.matches('[data-never-edit]')) { control.disabled = true; return; }
+        if (control.matches('[data-calculated]')) { control.readOnly = true; return; }
+        if (control.matches('select, input[type=checkbox], input[type=radio]')) control.disabled = !editing;
+        else control.readOnly = !editing;
+      });
+      section.querySelectorAll('.add').forEach(button => { button.disabled = !editing || !button.dataset.repeat; });
+      const button = section.querySelector('.edit-section');
+      button.textContent = editing ? 'Done' : 'Edit';
+      button.setAttribute('aria-label', `${editing ? 'Finish editing' : 'Edit'} ${section.querySelector('h2').textContent}`);
+      const scanButton = section.querySelector('.scan-section');
+      if (scanButton) scanButton.hidden = !editing;
+    }
+    document.querySelectorAll('.section').forEach(section => {
+      section.querySelector('fieldset').disabled = false;
+      addCopyControls(section.querySelector('.content'));
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'edit-section';
+      const actions = document.createElement('div');
+      actions.className = 'section-actions';
+      actions.append(button);
+      if (section.dataset.ocr) {
+        const scan = document.createElement('button');
+        const label = { aadhaar: 'Aadhaar', bank: 'cheque or bank statement', card: 'payment card' }[section.dataset.ocr];
+        scan.type = 'button';
+        scan.className = 'scan-section';
+        scan.textContent = '▤ Scan';
+        scan.setAttribute('aria-label', `Scan ${label} (design preview)`);
+        scan.addEventListener('click', () => {
+          document.getElementById('ocr-title').textContent = `Scan ${label} · preview`;
+          ocrDialog.querySelector('iframe').src = `ocr-preview.html?type=${section.dataset.ocr}`;
+          ocrDialog.showModal();
+        });
+        actions.append(scan);
+      }
+      section.insertBefore(actions, section.querySelector('.content'));
+      button.addEventListener('click', () => {
+        const editing = section.dataset.editing !== 'true';
+        if (!editing && section.id === 'personal') {
+          const value = document.getElementById('dob').value.trim();
+          if (value && !previewSession.parseDob(value)) { announce('Enter a valid past date of birth in DD/MM/YYYY format'); return; }
+          try { previewSession.writeDob(value); }
+          catch { announce('Could not share date of birth: browser session storage is unavailable'); return; }
+        }
+        section.open = true;
+        setEditing(section, editing);
+        if (!editing) announce(section.id === 'personal' ? 'Date of birth shared for this tab session' : 'Preview changes remain until refresh');
+      });
+      setEditing(section, false);
+    });
+
+    document.querySelectorAll('.add:not([data-repeat])').forEach(button => {
+      button.title = 'Adding entries is not implemented in this preview';
+    });
+    let sequence = 1;
+    document.querySelectorAll('[data-repeat]').forEach(button => {
+      button.addEventListener('click', () => {
+        const section = button.closest('.section');
+        const first = section.querySelector(`.${button.dataset.repeat}`);
+        const clone = first.cloneNode(true);
+        clone.querySelectorAll('.copy').forEach(copy => copy.remove());
+        clone.querySelectorAll('.control-wrap').forEach(wrapper => wrapper.replaceWith(...wrapper.childNodes));
+        sequence += 1;
+        clone.querySelectorAll('input, select').forEach(control => {
+          if (control.id) {
+            const label = clone.querySelector(`label[for="${control.id}"]`);
+            control.id += `-${sequence}`;
+            if (label) label.htmlFor = control.id;
+          }
+          if (control.type === 'checkbox' || control.type === 'radio') control.checked = false;
+          else control.value = '';
+        });
+        const heading = clone.querySelector('h3');
+        if (heading) heading.textContent = `Important address ${String(section.querySelectorAll('.address-entry').length + 1).padStart(2, '0')}`;
+        button.before(clone);
+        addCopyControls(clone);
+        setEditing(section, true);
+      });
+    });
+
+    const marital = document.getElementById('marital');
+    function updateSpouse() { document.getElementById('spouse-field').hidden = marital.value !== 'Married'; }
+    marital.addEventListener('change', updateSpouse);
+    updateSpouse();
+
+    document.getElementById('cards').addEventListener('change', event => {
+      if (event.target.name !== 'category') return;
+      const card = event.target.closest('.nested');
+      card.querySelector('.credit-only').hidden = event.target.value !== 'Credit';
+      card.querySelector('.debit-only').hidden = event.target.value !== 'Debit';
+    });
+
+    function monthIndex(value) {
+      const match = /^(0[1-9]|1[0-2])\/(\d{4})$/.exec(value.trim());
+      return match ? Number(match[2]) * 12 + Number(match[1]) - 1 : null;
+    }
+    function updateExperience() {
+      const work = document.getElementById('work');
+      const ranges = [];
+      let invalid = false;
+      work.querySelectorAll('.employment-entry').forEach(entry => {
+        const from = entry.querySelector('[id^="work-from"]').value;
+        const to = entry.querySelector('[id^="work-to"]').value;
+        if (!from && !to) return;
+        const start = monthIndex(from), end = monthIndex(to);
+        if (start === null || end === null || end < start || end > new Date().getFullYear() * 12 + new Date().getMonth()) {
+          invalid = true;
+          return;
+        }
+        ranges.push([start, end]);
+      });
+      let total = 0, lastEnd = -Infinity;
+      ranges.sort((a, b) => a[0] - b[0]).forEach(([start, end]) => {
+        total += Math.max(0, end - Math.max(start, lastEnd));
+        lastEnd = Math.max(lastEnd, end);
+      });
+      document.getElementById('years').value = ranges.length && !invalid ? Math.floor(total / 12) : '';
+      document.getElementById('months').value = ranges.length && !invalid ? total % 12 : '';
+    }
+    document.getElementById('work').addEventListener('input', updateExperience);
+
+    const dob = document.getElementById('dob');
+    dob.addEventListener('input', () => {
+      const parsed = previewSession.parseDob(dob.value);
+      document.getElementById('age').value = parsed ? parsed.age : '';
+    });
+    try { dob.value = previewSession.readDob(); dob.dispatchEvent(new Event('input')); }
+    catch { announce('Could not read date of birth: browser session storage is unavailable'); }
+    window.addEventListener('preview-dob-changed', () => {
+      try { dob.value = previewSession.readDob(); dob.dispatchEvent(new Event('input')); }
+      catch { announce('Could not read date of birth: browser session storage is unavailable'); }
+    });
+    document.querySelectorAll('.jump a').forEach(link => {
+      link.addEventListener('click', () => {
+        const section = document.querySelector(link.getAttribute('href'));
+        if (section) section.open = true;
+      });
+    });
+  </script>
+  <script src="preview-plan-navigation.js"></script>
+</body>
+</html>

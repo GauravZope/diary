@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Financial Diary</title>
+  <style>
+    *{box-sizing:border-box}[hidden]{display:none!important}
+    body{margin:0;color:#172b28;background:#f4f7f4;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    button,a{font:inherit}button:focus-visible,a:focus-visible{outline:3px solid #8cc9ae;outline-offset:3px}
+    .page{min-height:100vh;display:grid;grid-template-columns:1fr 1fr}
+    .story{background:#155d4c;color:white;padding:42px clamp(28px,6vw,90px);display:flex;flex-direction:column;justify-content:space-between}
+    .brand{display:flex;gap:11px;align-items:center}.brand-icon{width:39px;height:39px;display:grid;place-items:center;background:#ffffff20;border-radius:12px;font-size:20px}
+    .brand strong,.brand small{display:block}.brand strong{font-size:13px}.brand small{color:#bfdacd;font-size:11px}
+    .story-copy{max-width:470px;margin:80px 0}.eyebrow{font-size:10px;font-weight:750;letter-spacing:1.6px;color:#c5e1c4}
+    .story h1{font-size:clamp(35px,4vw,55px);line-height:1.12;letter-spacing:-2px;margin:17px 0}.story p{font-size:15px;line-height:1.75;color:#c5dcd0}
+    .story-footer{font-size:11px;color:#bbd7c8}.right{display:flex;justify-content:center;align-items:center;padding:40px 30px}
+    .card{width:100%;max-width:430px}.tag{display:inline-block;background:#e8f4e7;color:#386b4d;padding:6px 10px;border-radius:99px;font-size:10px;font-weight:700}
+    .card h2{font-size:30px;letter-spacing:-1px;margin:18px 0 7px}.sub{color:#71877a;font-size:13px;margin:0 0 22px}
+    .notice{font-size:12px;line-height:1.6;margin:0 0 18px;padding:12px 14px;border:1px solid #f1d8cc;background:#fff4ef;color:#874d36;border-radius:9px}
+    button{display:block;width:100%;min-height:46px;border:1px solid #d9e6db;border-radius:10px;background:white;color:#27463a;font-weight:700;cursor:pointer;margin:8px 0}
+    button:disabled{opacity:.55;cursor:not-allowed}.primary{background:#146a55;color:white;border-color:#146a55}
+    .status{font-size:12px;line-height:1.6;margin:16px 0;padding:12px 14px;background:#eef5e5;color:#536d4c;border-radius:9px;overflow-wrap:anywhere}
+    .status.error{background:#fff4ef;color:#874d36}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}.links a{color:#236d53;font-size:12px}
+    .help{border-top:1px solid #e5eee6;margin-top:25px;padding-top:18px;color:#71877a;font-size:11px;line-height:1.7}
+    @media(max-width:720px){.page{display:flex;flex-direction:column}.story{min-height:235px;padding:24px 23px}.story-copy{margin:35px 0 10px}.story h1{font-size:34px}.story-footer{display:none}.right{flex:1;align-items:flex-start;padding:34px 23px}}
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="story" aria-label="About My Financial Diary">
+      <div class="brand"><div class="brand-icon" aria-hidden="true">✳</div><div><strong>MY FINANCIAL</strong><small>DIARY</small></div></div>
+      <div class="story-copy"><div class="eyebrow">A LITTLE CLARITY, EVERY DAY</div><h1>Your finances.<br>Your story.</h1><p>A thoughtful space to bring your financial life together, one step at a time.</p></div>
+      <div class="story-footer">A design concept for your financial journey.</div>
+    </section>
+    <main class="right"><div class="card">
+      <span class="tag">MY FINANCIAL DIARY</span>
+      <h2>Welcome to your diary.</h2>
+      <p class="sub">Google sign-in and Drive access are separate steps.</p>
+      <p class="notice"><strong>Work in progress.</strong> Diary storage, passkey unlocking, recovery and page connections are not ready. Do not enter real financial or personal data.</p>
+      <button id="sign-in" class="primary" type="button" disabled>Sign in with Google</button>
+      <button id="connect" type="button" hidden>Connect my Google Drive</button>
+      <button id="sign-out" type="button" hidden>Sign out</button>
+      <p id="status" class="status" role="status" aria-live="polite">Checking configuration…</p>
+      <div class="links"><a href="dashboard-preview.html">View dashboard preview</a></div>
+      <p class="help">When implemented, each user's encrypted diary is intended to remain in their own Drive. This page currently does not save or sync records.</p>
+    </div></main>
+  </div>
+  <script type="module" src="app-entry.mjs"></script>
+</body>
+</html>
