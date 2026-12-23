@@ -15,17 +15,17 @@
     balance:{label:'Current balance (₹)',value:'50000',money:true,help:'Use your balance as of today; this preview does not reconstruct past transactions.'},
     months:{label:'Projection period (months)',value:'120',min:1,max:600,step:1,help:'Projections begin next month and finish at the end of the selected future month.'},
     fdMonths:{label:'Period to maturity (months)',value:'60',min:3,max:600,step:3,help:'Whole quarters only; maturity is measured from today.'},
-    rate:{label:'Assumed annual return (%)',value:'8',min:0,max:20,step:0.1,help:'A constant assumption for this illustration, not a forecast.'},
-    fdRate:{label:'Annual FD interest rate (%)',value:'7',min:0,max:20,step:0.1,help:'Constant rate with interest reinvested and compounded quarterly.'},
-    ppfRate:{label:'Assumed annual PPF rate (%)',value:'7.1',min:0,max:20,step:0.1,help:'Rates can change; verify the applicable rate with your provider.'},
-    epfRate:{label:'Assumed annual EPF rate (%)',value:'8.25',min:0,max:20,step:0.01,help:'An illustration, not a claim about the current declared rate.'},
-    inflation:{label:'Assumed annual inflation (%)',value:'6',min:0,max:20,step:0.1,help:'Used to express the future estimate in today’s purchasing power.'},
+    rate:{label:'Assumed annual return (%)',value:'8',min:0,max:15,step:0.1,help:'A constant assumption for this illustration, not a forecast.'},
+    fdRate:{label:'Annual FD interest rate (%)',value:'7',min:0,max:15,step:0.1,help:'Constant rate with interest reinvested and compounded quarterly.'},
+    ppfRate:{label:'Assumed annual PPF rate (%)',value:'7.1',min:0,max:15,step:0.1,help:'Rates can change; verify the applicable rate with your provider.'},
+    epfRate:{label:'Assumed annual EPF rate (%)',value:'8.25',min:0,max:15,step:0.01,help:'An illustration, not a claim about the current declared rate.'},
+    inflation:{label:'Assumed annual inflation (%)',value:'6',min:0,max:15,step:0.1,help:'Used to express the future estimate in today’s purchasing power.'},
     contribution:{label:'Monthly contribution (₹)',value:'5000',money:true,help:'Future contributions start next month.'},
     epfContribution:{label:'Monthly amount credited to EPF (₹)',value:'5000',money:true,help:'Enter actual combined EPF credit, excluding any amount directed to EPS.'},
     lump:{label:'Additional lump sum today (₹)',value:'100000',money:true,help:'Added to the current balance today.'},
     stepup:{label:'Annual contribution step-up (%)',value:'10',min:0,max:100,step:0.1,help:'The monthly contribution increases after every 12 contributions.'},
     annuity:{label:'Annuity allocation (%)',value:'40',min:0,max:100,step:0.1,help:'An illustrative choice; eligibility and permitted allocations are not checked.'},
-    annuityRate:{label:'Assumed annuity rate (% p.a.)',value:'6',min:0,max:20,step:0.1,help:'Used for a simple level pension estimate; provider terms may differ.'},
+    annuityRate:{label:'Assumed annuity rate (% p.a.)',value:'6',min:0,max:15,step:0.1,help:'Used for a simple level pension estimate; provider terms may differ.'},
     accrued:{label:'Uncredited interest (₹)',value:'0',money:true,help:'Enter estimated interest through the end of this month if not already in the balance. Used at the next March credit.'},
     ppfContribution:{label:'Planned deposit (₹)',value:'5000',money:true,help:'Deposits start next month. Future deposits must stay within the annual ₹1,50,000 limit.'},
     ppfFrequency:{label:'Deposit frequency',value:'monthly',options:[['monthly','Monthly'],['annual','Every April']]},
@@ -146,7 +146,7 @@
     }
     $('error').hidden=!error;$('error').textContent=error;
     if(error){$('end-date').textContent='—';outputIds.forEach(id=>$(id).textContent='—');return;}
-    $('end-date').textContent=new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric'}).format(result.end);
+    $('end-date').textContent=new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'2-digit',year:'numeric'}).format(result.end);
     const outputs={'future-value':result.total,'present-value':result.present,'future-contributions':result.contributions,pension:result.pension};
     outputIds.forEach(id=>$(id).textContent=visible?money.format(outputs[id]):'₹ ••••••');
   }

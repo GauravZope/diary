@@ -8,7 +8,7 @@ import { projectInvestment } from './investment-math.mjs';
   let today=currentDay();
   const iso=date=>date.toISOString().slice(0,10);
   const parse=value=>new Date(`${value}T00:00:00Z`);
-  const dateLabel=value=>new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(parse(value));
+  const dateLabel=value=>new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'}).format(parse(value));
   const escapeText=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const monetary=['balance','accrued','deposited','contribution'];
   const typeRates={Savings:4,FD:7,RD:7,PF:8.25,PPF:7.1,NPS:10,SIP:12};
@@ -73,7 +73,7 @@ import { projectInvestment } from './investment-math.mjs';
     const active=type!=='FD'&&$('continue').checked;
     if(type!=='FD'&&!validAmount('contribution'))return {error:'Enter a valid contribution in whole rupees; turn contributions on to edit it.'};
     if(type!=='FD'&&['SIP','NPS','PF','PPF'].includes(type)&&!numberValid('step'))return {error:'Enter a step-up from 0% to 100%; turn contributions on to edit it.'};
-    if(!numberValid('rate'))return {error:'Enter a return from 0% to 30%.'};
+    if(!numberValid('rate'))return {error:'Enter a return from 0% to 15%.'};
     if(type==='NPS'&&(!numberValid('annuity')||!numberValid('annuity-rate')))return {error:'Enter a valid annuity allocation and assumed annuity rate.'};
     let dob;
     if(['PF','NPS'].includes(type)){
@@ -115,8 +115,7 @@ import { projectInvestment } from './investment-math.mjs';
     const ageBased=['PF','NPS'].includes(item.type);
     const rows=result.schedule.map(row=>{const age=item.age+row.year-today.getUTCFullYear();const year=ageBased?`${row.year} / ${age>=0?`~${age}`:'—'}`:row.year;return `<tr><td>${year}</td><td>${displayed(row.opening)}</td><td>${displayed(row.contributions)}</td><td>${displayed(row.interest)}</td><td>${displayed(row.closing)}</td></tr>`;}).join('');
     const schedule=showSchedule?`<div class="schedule"><h3>Year-by-year estimate</h3><div class="table-wrap"><table><thead><tr><th>${ageBased?'Year / approx. age':'Year'}</th><th>Opening balance</th><th>New contributions</th><th>Interest / returns</th><th>Closing balance</th></tr></thead><tbody>${rows}</tbody></table></div><p class="schedule-note">Calendar-year rows; the first and last may be partial. Balances include estimated uncredited interest.${ageBased?' Age shown is approximate within each calendar year.':''}</p></div>`:'';
-    const assumptions=`<details class="advanced sources"><summary>Calculation assumptions &amp; references</summary><p class="help">Assumes a constant entered rate, no withdrawals, fees or taxes, and scheduled contributions from the month after the snapshot. Older deposits are assumed, not verified. For Savings, FD and RD, this approximation accrues daily at annual rate / 365 and credits at the selected calendar frequency; actual bank terms may differ. SIP and NPS use an effective annual CAGR, applied daily. PPF estimates interest on the first-of-month balance through the 5th; PF uses monthly running balances and month-end contributions. Both credit interest in March. For PF / PPF, enter uncredited interest through the snapshot month; no additional interest is calculated for that month. Stop dates exclude contributions on or after the date. Annual step-ups are measured from the first assumed contribution.</p><p class="help"><a href="https://www.icicibank.com/personal-banking/deposits/fixed-deposit/fd-calculator">FD compounding reference</a> · <a href="https://www.indiapost.gov.in/documents/offerings/schemesandservices/posb/PublicProvidentFundScheme2019English.pdf">PPF scheme</a> · <a href="https://pmvbry.epfindia.gov.in/faq-epfo/">EPFO reference</a> · <a href="https://www.pfrda.org.in/en/pride-calculator">PFRDA reference</a></p></details>`;
-    return `<p><span class="pill${stopped?' stopped':''}">${escapeText(status(item))}</span></p><div class="stats"><div class="stat"><span>Target corpus</span><strong>${displayed(result.total)}</strong></div><div class="stat"><span>Wealth / interest gained</span><strong>${displayed(result.gain)}</strong></div><div class="stat"><span>Estimated value today</span><strong>${displayed(result.current)}</strong></div></div><div class="result-list"><div class="result-row"><span>Existing balance growth</span><strong>${displayed(result.existingGrowth)}</strong></div><div class="result-row"><span>Starting balance + assumed deposits</span><strong>${displayed(result.principal)}</strong></div><div class="result-row"><span>Assumed deposits since snapshot</span><strong>${displayed(result.contributions)}</strong></div>${nps}</div>${chart}${warning}<p><span class="pill tax">${taxNote(item.type)}</span></p><p class="help">Figures are estimates, not verified or guaranteed.</p>${schedule}${assumptions}`;
+    return `<p><span class="pill${stopped?' stopped':''}">${escapeText(status(item))}</span></p><div class="stats"><div class="stat"><span>Target corpus</span><strong>${displayed(result.total)}</strong></div><div class="stat"><span>Wealth / interest gained</span><strong>${displayed(result.gain)}</strong></div><div class="stat"><span>Estimated value today</span><strong>${displayed(result.current)}</strong></div></div><div class="result-list"><div class="result-row"><span>Existing balance growth</span><strong>${displayed(result.existingGrowth)}</strong></div><div class="result-row"><span>Starting balance + assumed deposits</span><strong>${displayed(result.principal)}</strong></div><div class="result-row"><span>Assumed deposits since snapshot</span><strong>${displayed(result.contributions)}</strong></div>${nps}</div>${chart}${warning}<p><span class="pill tax">${taxNote(item.type)}</span></p><p class="help">Figures are estimates, not verified or guaranteed.</p>${schedule}`;
   }
   function render(){
     const results=examples.map(project),valid=results.every(r=>!r.error);
@@ -240,7 +239,7 @@ import { projectInvestment } from './investment-math.mjs';
   document.querySelectorAll('[data-copy]').forEach(button=>button.addEventListener('click',async()=>{
     const input=$(button.dataset.copy);let message;
     if(!input.value)message='Nothing to copy yet';
-    else try{if(!navigator.clipboard?.writeText)throw new Error('Clipboard unavailable');await navigator.clipboard.writeText(input.value);message='Copied to clipboard';}
+    else try{if(!navigator.clipboard?.writeText)throw new Error('Clipboard unavailable');await navigator.clipboard.writeText(input.type==='date'?window.dateField.toDmy(input.value):input.value);message='Copied to clipboard';}
     catch{message='Could not copy. Check clipboard permissions.';}
     $('toast').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').textContent='';},2500);
   }));

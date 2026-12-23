@@ -41,6 +41,7 @@
     <div class="form-grid"><div><label for="expense-date">Date</label><input id="expense-date" type="date" required></div><div><label for="expense-name">Expense name</label><input id="expense-name" maxlength="100" required placeholder="e.g. Groceries"></div><div><label for="expense-amount">Amount (₹)</label><input id="expense-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required placeholder="0.00"><p class="help">Enter the amount spent in INR.</p></div></div>
     <p class="form-error" id="form-error" role="alert"></p><div class="form-actions"><button class="btn" id="cancel" type="button">Cancel</button><button class="btn primary" type="submit">Apply to preview</button></div><div class="toast" id="form-toast" role="status" aria-live="polite"></div>
   </form></dialog>
+  <script src="date-field.js"></script>
   <script src="expense-preview.page.js"></script>
   <script src="preview-plan-navigation.js"></script>
 </body>

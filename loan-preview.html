@@ -70,6 +70,7 @@
     <div class="form-grid"><div><label for="disbursement-date">Disbursement date</label><input id="disbursement-date" type="date" required></div><div><label for="disbursement-amount">Amount (₹)</label><input id="disbursement-amount" type="number" min="0.01" step="0.01" required></div></div>
     <p class="help">The date must be on or after the selected loan’s current snapshot and no later than today.</p><p class="form-error" id="disbursement-error" role="alert"></p><div class="form-actions"><button class="btn" id="cancel-disbursement" type="button">Cancel</button><button class="btn primary" type="submit">Add to preview</button></div><div class="toast" id="disbursement-toast" role="status" aria-live="polite"></div>
   </form></dialog>
+  <script src="date-field.js"></script>
   <script type="module" src="loan-preview.page.mjs"></script>
   <script src="preview-plan-navigation.js"></script>
 </body>

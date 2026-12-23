@@ -252,7 +252,7 @@ function collectPersonal(logWeight = false) {
 }
 
 let weightLog = [];
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`; };
 function cleanWeightLog(value) {
   return (Array.isArray(value) ? value : [])
     .filter(item => item && /^\d{4}-\d{2}-\d{2}$/.test(item.date) && Number(item.kg) > 0 && Number(item.kg) < 500)

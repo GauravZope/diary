@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const money = new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:2,maximumFractionDigits:2});
-const dateFormat = new Intl.DateTimeFormat('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+const dateFormat = new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'2-digit',year:'numeric'});
 const monthFormat = new Intl.DateTimeFormat('en-IN',{month:'long',year:'numeric'});
 const now = new Date();
 const monthValue = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
@@ -34,7 +34,7 @@ async function copyValue(value,inDialog=false){
   catch{announce('Could not copy. Check clipboard permissions.',inDialog);}
 }
 function copyButton(label,value,inDialog=false){const button=document.createElement('button');button.type='button';button.className='copy';button.textContent='⧉';button.title=`Copy ${label}`;button.setAttribute('aria-label',`Copy ${label}`);button.addEventListener('click',()=>copyValue(typeof value==='function'?value():value,inDialog));return button;}
-document.querySelectorAll('#expense-form input').forEach(input=>{const wrapper=document.createElement('span');wrapper.className='copy-wrap';input.before(wrapper);wrapper.append(input,copyButton(document.querySelector(`label[for="${input.id}"]`).textContent,()=>input.value,true));});
+document.querySelectorAll('#expense-form input').forEach(input=>{const wrapper=document.createElement('span');wrapper.className='copy-wrap';input.before(wrapper);wrapper.append(input,copyButton(document.querySelector(`label[for="${input.id}"]`).textContent,()=>input.type==='date'?window.dateField.toDmy(input.value):input.value,true));});
 function render(){
   const month=$('month').value;
   const monthEntries=expenses.map((expense,index)=>({...expense,index})).filter(expense=>expense.date.startsWith(`${month}-`)).sort((a,b)=>b.date.localeCompare(a.date)||b.index-a.index);
@@ -56,7 +56,7 @@ function render(){
   entries.forEach((entry,index)=>{
     const row=document.createElement('tr');
     const serial=document.createElement('td');serial.className='serial';serial.textContent=index+1;row.append(serial);
-    const date=document.createElement('td');date.append(document.createTextNode(dateFormat.format(parseDate(entry.date))+' '),copyButton('expense date',entry.date));row.append(date);
+    const date=document.createElement('td');date.append(document.createTextNode(dateFormat.format(parseDate(entry.date))+' '),copyButton('expense date',dateFormat.format(parseDate(entry.date))));row.append(date);
     const name=document.createElement('td');name.className='expense-name';name.append(document.createTextNode(entry.name+' '),copyButton('expense name',entry.name));row.append(name);
     const amount=document.createElement('td');amount.textContent=visible?money.format(entry.paise/100):'₹ ••••••';if(visible)amount.append(' ',copyButton('expense amount',String(entry.paise/100)));row.append(amount);
     const action=document.createElement('td'), edit=document.createElement('button');edit.type='button';edit.className='link';edit.textContent='Edit';edit.setAttribute('aria-label',`Edit ${entry.name}`);edit.addEventListener('click',()=>openForm(entry.index));action.append(edit);row.append(action);rows.append(row);

@@ -1,7 +1,7 @@
 import { estimateLoan as estimate, firstDue, loanSnapshot } from './loan-math.mjs';
 const snapshot=(loan,asOf=today())=>loanSnapshot(loan,asOf);
 const money = new Intl.NumberFormat('en-IN', {style:'currency',currency:'INR',maximumFractionDigits:0});
-const dateFormat = new Intl.DateTimeFormat('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+const dateFormat = new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'2-digit',year:'numeric'});
 function isoDate(date) {
   return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 }
@@ -50,7 +50,7 @@ document.querySelectorAll('#loan-form input:not([readonly]), #disbursement-form 
     if(!input.value)message='Nothing to copy yet';
     else try {
       if(!navigator.clipboard?.writeText)throw new Error('Clipboard unavailable');
-      await navigator.clipboard.writeText(input.value);message='Copied to clipboard';
+      await navigator.clipboard.writeText(input.type==='date'?window.dateField.toDmy(input.value):input.value);message='Copied to clipboard';
     } catch {message='Could not copy. Check clipboard permissions.';}
     const toast=input.closest('#disbursement-dialog') ? $('disbursement-toast') : input.closest('dialog') ? $('form-toast') : $('toast');
     toast.textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{toast.textContent='';},2500);

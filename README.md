@@ -107,7 +107,7 @@ console reports one blocked inline script per page; this is expected.
 
 - `Content-Security-Policy`: scripts only from this site and Google Identity
   Services (plus WebAssembly compilation for OCR), network calls only to this
-  site and Google's APIs, no plugins, `<base>` changes or form submissions, and
+  site, Google's APIs and the two public lookup services below, no plugins, `<base>` changes or form submissions, and
   `frame-ancestors 'self'` so only the app itself can embed its screens.
 - `X-Frame-Options: SAMEORIGIN`, `Cross-Origin-Opener-Policy:
   same-origin-allow-popups` (the Google sign-in popup still works),
@@ -123,6 +123,14 @@ example locally). Pages contain no inline scripts; page code lives in
 policy tag into any new page and keep it in sync with `netlify.toml`. External
 reference links open in a new tab.
 
+### PIN code and IFSC lookups
+
+Entering a 6-digit PIN code fills city and state from
+`api.postalpincode.in`, and an IFSC code fills the branch (and the bank name
+if empty) from `ifsc.razorpay.com`. Only the code is sent, without cookies or
+referrer. City, state and branch are read-only; if a service is unavailable
+they stay empty until it responds again.
+
 ### Account menu
 
 Sign-in is one Google popup that asks for your profile and the diary's private
@@ -134,8 +142,14 @@ unlocks it, and the recovery phrase remains the fallback. Google sign-in is
 still required each visit, because the encrypted diary lives in your Drive and
 only a Google token can read it; the passkey replaces typing the phrase, not
 Google. After unlocking with the phrase, the app suggests adding a passkey.
-Reconnect Drive re-authorizes the same account with a login hint, so it is
-usually a popup that closes by itself.
+Enter submits a pasted recovery phrase. Reloading the page keeps you signed in
+to Google in that tab: the profile and the short-lived Drive token are kept in
+`sessionStorage` (this tab only, cleared on sign-out or when the tab closes), so
+the dashboard reopens with the unlock dialog. The diary itself always locks
+on reload; vault keys are never stored. A script injected into the page
+could read that token, which the CSP is there to prevent. When the
+Drive token expires, the menu's Drive item changes to **Reconnect Google
+Drive (session expired)**; signing out and in again also works.
 
 Until unlocked, the dashboard shows sample figures with amounts hidden. Every
 account action lives in the top-right account menu
@@ -150,7 +164,7 @@ lock status:
 - **Grant Google Drive access**, **Unlock diary…** (or **Create or restore
   diary…**) open the same two-step dialog.
 - **Security & passkeys…**, **Export encrypted backup…** and **Lock diary**
-  appear once unlocked; **Reconnect Drive** once Drive access is granted.
+  appear once unlocked.
 - **Delete my diary…** and **Sign out** are also here.
 
 The app requests `drive.appdata`. You can create an encrypted diary,

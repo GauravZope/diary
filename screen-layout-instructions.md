@@ -145,7 +145,10 @@ visual changes with the user.
    sits left of the avatar as the single global amounts control, and the menu
    holds every other account control: Drive and lock status, Grant Google Drive
    access, Unlock (or Create or restore) diary, Security & passkeys, Export
-   encrypted backup, Reconnect Drive, Lock diary, Delete my diary and Sign out.
+   encrypted backup, Lock diary, Delete my diary and Sign out. The Drive item
+   becomes "Reconnect Google Drive (session expired)" when the token expires.
+   The unlock confirmation is shown once (in the dialog), not repeated in the
+   menu.
    Screens hide their own amount toggles and follow the global state. After
    sign-in the dashboard opens locked with amounts hidden and a banner pointing
    to the menu; Show amounts while Drive access is missing or the diary is
@@ -153,6 +156,15 @@ visual changes with the user.
    and reveals amounts after unlocking.
 
 ### Shared interaction and mobile guidelines
+
+- Dates display and are typed as dd/mm/yyyy everywhere. `date-field.js`
+  (loaded before page scripts) wraps every native date input in a dd/mm/yyyy
+  text box with a 📅 button that opens the browser's date picker, and adds the
+  picker to text fields with a `DD/MM/YYYY` placeholder. Stored values stay
+  ISO (`yyyy-mm-dd`).
+- Interest, return, inflation and annuity rate fields and sliders are capped
+  at 15% (calculators, retirement, inflation, investments). Loan interest is
+  not capped at 15% because personal loans and cards often exceed it.
 
 - Show each section in read-only mode first, with an Edit control at the end of
   its header. Editing is scoped to that section. Clearly distinguish unsaved
@@ -162,9 +174,7 @@ visual changes with the user.
   controls and calculated fields, which do not need copy actions. Show a short
   success toast only after the clipboard
   write succeeds; explain empty values or clipboard permission failures.
-  Use the selected overlapping-squares icon as the site-wide default. The
-  personal-details preview also offers a clipboard symbol and a text button
-  for comparison.
+  Use the overlapping-squares icon (⧉) everywhere; there is no style chooser.
 - Copying sensitive information exposes it to the device clipboard. Decide
   appropriate safeguards and any exceptions before implementation; never
   retain CVV after authorization. Do not copy hidden values automatically.
@@ -197,10 +207,24 @@ also hide those visualizations in the eventual application.
 
 ## Personal-details screen direction
 
-The prototype is `personal-details-preview.html`. It has sections for personal
-details, contact and addresses, identity and statutory details, education,
-work experience, family, bank accounts, payment cards and other important
-addresses. Existing family details describe the signed-in user's personal
+Personal information is split across three pages that share one saved
+`personal` record (each page saves only its own fields, merging with the
+rest):
+
+- `personal-details-preview.html`: personal details (with height and weight),
+  contact and addresses, identity and statutory details (passport has an
+  issuing country), family (no occupation column) and other important
+  addresses.
+- `education-career-preview.html` ("Education & career"): education as one
+  full-width card per level, each with an address field, and work experience.
+  There is no "Current / last employer" field.
+- `bank-cards-preview.html` ("Bank & cards"): bank accounts and payment cards.
+
+Weight changes are logged with today's date when the section is saved
+(`weightLog`) and shown as a dated list and trend line. A PIN code fills
+city and state, and an IFSC code fills the branch; those fields are read-only.
+The intro links previously on the sign-in page to the dashboard preview are
+removed; sign-in leads straight to the diary. Existing family details describe the signed-in user's personal
 records; they do not enable shared family access.
 
 - Use separate father's and spouse's name fields; show spouse's name when
@@ -359,12 +383,14 @@ shows estimated current and target values; a shared create/edit form locks the
 type in edit mode, supports a backdated balance snapshot, and previews target
 corpus, gains, status, breakdown, chart and calendar-year schedule. Do not treat
 assumed historical contributions or growth as verified account activity.
-Search investment name or type case-insensitively as the user types, without
+The search box sits next to "+ Add investment" (no search button) and filters
+by investment name or type case-insensitively as the user types, without
 changing overall totals or the selected projection. PF and NPS use age derived
 from the date of birth saved in Personal details in the same tab; a missing or
 unsupported age must be resolved there rather than silently assumed. The
 target date is the birthday at the chosen exit age, with 29 February clamped
-to 28 February in non-leap years.
+to 28 February in non-leap years. There is no "Calculation assumptions &
+references" section.
 
 Inputs include a start date and snapshot date, optional contribution stop date,
 contribution toggle and applicable step-ups. Turning contributions off assumes
