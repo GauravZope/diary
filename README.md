@@ -95,6 +95,12 @@ that handles your recovery phrase. Protect both the GitHub and Netlify accounts
 with a passkey or security key, keep collaborators and Netlify team members to
 yourself, and turn on Netlify deploy notifications.
 
+On the free plan Netlify injects its "Powered by Netlify" badge script
+(`/.netlify/scripts/hud`) into every page; it cannot be turned off without a
+paid plan. It runs on the site's origin like the app's own code. The CSP blocks
+the badge's inline frame script, so the badge is not shown and the browser
+console reports one blocked inline script per page; this is expected.
+
 ### Browser hardening
 
 `netlify.toml` sends these headers on every response:

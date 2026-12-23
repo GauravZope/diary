@@ -3,6 +3,10 @@
   publish = "."
   command = "true"
 
+# Serve HTML exactly as committed (no extensionless link rewriting).
+[build.processing.html]
+  pretty_urls = false
+
 # Response headers for every file. Keep the Content-Security-Policy in sync
 # with the <meta> policy in each HTML page; this header adds frame-ancestors
 # (screens are framed by index.html on the same origin) and allows the OCR
