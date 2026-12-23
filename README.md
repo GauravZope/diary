@@ -39,8 +39,9 @@ to share them in chat.
    unverified-app restrictions apply; review Google's current requirements
    before sharing.
 3. Under **Clients**, create an OAuth client of type **Web application**. Add
-   `https://gauravzope.github.io` as an authorized JavaScript origin. This is
-   the origin only: do not add `/diary/` to it. If testing locally, separately
+   the site's origin, for example `https://<site>.netlify.app`, as an
+   authorized JavaScript origin. This is the origin only, with no path or
+   trailing slash. If testing locally, separately
    add the exact localhost origin and port used for testing, for example
    `http://localhost:8765`.
 4. Copy the **client ID** (ending in `.apps.googleusercontent.com`) into
@@ -53,25 +54,68 @@ to share them in chat.
    A web client ID is public and will be visible to site visitors. **Never**
    put a client secret, access token, recovery phrase or financial records in
    this repository.
-5. Commit and push the config change. Wait for the GitHub Pages deployment,
-   then visit `https://gauravzope.github.io/diary/` and sign in.
+5. Commit and push the config change. Wait for the Netlify deployment, then
+   visit the site and sign in.
+
+### Hosting on Netlify
+
+The site is hosted on Netlify, which gives it its own origin and lets it send
+real security headers. `netlify.toml` configures it: there is no build step and
+the repository root is published as-is. Netlify only serves the app's code;
+diary data stays encrypted in your Google Drive app folder.
+
+One-time setup:
+
+1. Sign up at [Netlify](https://app.netlify.com/) and turn on two-factor
+   authentication in your Netlify user settings.
+2. **Add new project** (or **Add new site**) **> Import an existing project >
+   GitHub**, and grant the Netlify GitHub app access to **only** the `diary`
+   repository. Choose branch `main`; keep the build settings read from
+   `netlify.toml`, then deploy.
+3. In the project's configuration, change the project (site) name to pick the
+   address, for example `my-financial-diary.netlify.app`.
+4. Under **Build & deploy > Continuous deployment**, set **Deploy Previews**
+   to *None* and **Branch deploys** to deploy only the production branch.
+   Previews are full copies of the app on other addresses.
+5. In Google Cloud > Google Auth Platform > Clients, open the existing OAuth
+   client and add `https://<site>.netlify.app` as an authorized JavaScript
+   origin. Keep the same client ID: the Drive app folder belongs to the OAuth
+   client, so the existing diary stays available.
+6. Visit the Netlify site, sign in, grant Drive access and unlock with the
+   **recovery phrase**. Passkeys are bound to the site address, so add a new
+   passkey here (**Security & passkeys…**); old github.io passkeys no longer
+   work. Check that the security headers are present, for example with
+   `curl -sI https://<site>.netlify.app/ | grep -i -e content-security -e frame`.
+7. Once the Netlify site works, remove `https://gauravzope.github.io` from the
+   OAuth client's origins and disable GitHub Pages for this repository
+   (Settings > Pages > Source: None) so only one copy of the app exists.
+
+Anyone who can push to `main`, or change the Netlify site, can change the code
+that handles your recovery phrase. Protect both the GitHub and Netlify accounts
+with a passkey or security key, keep collaborators and Netlify team members to
+yourself, and turn on Netlify deploy notifications.
 
 ### Browser hardening
 
-Every page sets a Content Security Policy (`<meta http-equiv>`) that allows
-scripts only from this site and Google Identity Services, network calls only to
-this site and Google's APIs, and no plugins, `<base>` changes or form
-submissions. Pages contain no inline scripts; page code lives in
-`*.page.js` / `*.page.mjs` files, so keep new code in separate files and copy
-the policy tag into any new page. `frame-guard.js` runs first on every page and
-blanks the page if another site embeds it (GitHub Pages cannot send
-`frame-ancestors` headers). External reference links open in a new tab.
+`netlify.toml` sends these headers on every response:
 
-Because GitHub Pages serves all of an account's project sites from the same
-origin (`gauravzope.github.io`), any other site published from this account
-could read an unlocked diary and use its passkeys. Keep GitHub Pages disabled
-(Settings > Pages > Source: None, not just unpublished) on every other
-repository in the account, or move the diary to its own domain.
+- `Content-Security-Policy`: scripts only from this site and Google Identity
+  Services (plus WebAssembly compilation for OCR), network calls only to this
+  site and Google's APIs, no plugins, `<base>` changes or form submissions, and
+  `frame-ancestors 'self'` so only the app itself can embed its screens.
+- `X-Frame-Options: SAMEORIGIN`, `Cross-Origin-Opener-Policy:
+  same-origin-allow-popups` (the Google sign-in popup still works),
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin`,
+  `Strict-Transport-Security` and a `Permissions-Policy` that turns off
+  camera, microphone, location, payments and device APIs.
+
+Every page also repeats the policy in a `<meta http-equiv>` tag, and
+`frame-guard.js` runs first on every page and blanks it if another site embeds
+it, so the protections remain if the page is served without the headers (for
+example locally). Pages contain no inline scripts; page code lives in
+`*.page.js` / `*.page.mjs` files, so keep new code in separate files, copy the
+policy tag into any new page and keep it in sync with `netlify.toml`. External
+reference links open in a new tab.
 
 ### Account menu
 
@@ -120,8 +164,9 @@ After unlocking, open **Security & passkeys…** in the account menu and choose
 WebAuthn PRF extension to wrap the vault key, so they need a browser and
 authenticator that support PRF (recent Chrome, Edge or Safari with a
 platform or synced passkey); otherwise the app says so and you keep using the
-recovery phrase. Passkeys are bound to `gauravzope.github.io` and do not work
-on other origins such as localhost. Always keep the recovery phrase. Sign-out
+recovery phrase. Passkeys are bound to the site's host name (for example
+`<site>.netlify.app`) and do not work on other hosts such as localhost or a
+different site name; add them again after changing the address. Always keep the recovery phrase. Sign-out
 clears the app's in-memory session, not the Google browser session or previous
 Google consent. To revoke consent, use your Google Account's third-party app
 access settings.
@@ -170,6 +215,6 @@ tokens in memory. Google's [code model](https://developers.google.com/identity/o
 uses a backend and is their recommended alternative. A static site cannot keep
 a client secret or server-side refresh tokens.
 
+Do not host the diary on GitHub Pages: Pages serves all of an account's
+project sites from one shared origin and cannot send security headers, and
 GitHub says Pages sites [should not be used for sensitive transactions](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
-Review the hosting policy and security requirements before using a completed
-financial application with real data.

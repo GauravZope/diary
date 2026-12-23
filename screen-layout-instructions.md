@@ -236,6 +236,8 @@ records; they do not enable shared family access.
   `frame-guard.js` first. Do not add inline `<script>` blocks, inline event
   handlers or third-party scripts: put page code in a separate file (pages use
   `<page>.page.js` / `.page.mjs`) and copy the policy tag into new pages.
+  If the policy changes, update the `Content-Security-Policy` header in
+  `netlify.toml` to match.
 - Opened standalone, the preview files use illustrative data. Inside the
   unlocked diary (`index.html`), Personal details, Investments, Expenses and
   Loans save to the encrypted Drive vault, and the Dashboard shows estimated
