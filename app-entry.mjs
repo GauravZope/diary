@@ -5,79 +5,118 @@ import { generateRecoveryPhrase, previousMonth, summarizeDashboard, VaultSync } 
 import { netWorthPoint, upsertHistory } from './networth-history.mjs';
 import { authenticatePasskey, createPasskey, encodeCredentialId, passkeysAvailable } from './passkey.mjs';
 
-const signIn = document.getElementById('sign-in');
-const connect = document.getElementById('connect');
-const signOut = document.getElementById('sign-out');
-const status = document.getElementById('status');
-const createSection = document.getElementById('create-section');
-const unlockSection = document.getElementById('unlock-section');
-const vaultReady = document.getElementById('vault-ready');
-const generate = document.getElementById('generate');
-const confirmation = document.getElementById('confirmation');
-const phraseDisplay = document.getElementById('phrase');
-const confirmPhrase = document.getElementById('confirm-phrase');
-const unlockPhrase = document.getElementById('unlock-phrase');
-const createButton = document.getElementById('create-vault');
-const unlockButton = document.getElementById('unlock-vault');
-const restoreButton = document.getElementById('restore-vault');
-const restoreFile = document.getElementById('restore-file');
-const restorePhrase = document.getElementById('restore-phrase');
-const lockButton = document.getElementById('lock-vault');
-const unlockPasskey = document.getElementById('unlock-passkey');
-const addPasskeyButton = document.getElementById('add-passkey');
-const passkeyStatus = document.getElementById('passkey-status');
-const openDiary = document.getElementById('open-diary');
-const workspace = document.getElementById('workspace');
-const workspaceLock = document.getElementById('workspace-lock');
-const reauthorize = document.getElementById('reauthorize');
-const exportButton = document.getElementById('export-vault');
-const workspaceExport = document.getElementById('workspace-export');
-const exportDialog = document.getElementById('export-dialog');
-const exportPhrase = document.getElementById('export-phrase');
-const exportStatus = document.getElementById('export-status');
-const downloadBackup = document.getElementById('download-backup');
-const cancelExport = document.getElementById('cancel-export');
-const frame = document.getElementById('diary-frame');
-const openSecurity = document.getElementById('open-security');
-const workspaceSecurity = document.getElementById('workspace-security');
-const securityDialog = document.getElementById('security-dialog');
-const securityPasskeys = document.getElementById('security-passkeys');
-const securityStatus = document.getElementById('security-status');
-const removePhrase = document.getElementById('remove-phrase');
-const removePasskeysButton = document.getElementById('remove-passkeys');
-const newPhraseButton = document.getElementById('new-phrase');
-const newPhraseConfirmation = document.getElementById('new-phrase-confirmation');
-const newPhraseDisplay = document.getElementById('new-phrase-display');
-const confirmNewPhrase = document.getElementById('confirm-new-phrase');
-const changePhraseButton = document.getElementById('change-phrase');
-const closeSecurity = document.getElementById('close-security');
-const unlockDelete = document.getElementById('unlock-delete');
-const securityDelete = document.getElementById('security-delete');
-const deleteDialog = document.getElementById('delete-dialog');
-const deleteConfirm = document.getElementById('delete-confirm');
-const deleteStatus = document.getElementById('delete-status');
-const deleteButton = document.getElementById('delete-diary');
-const closeDelete = document.getElementById('close-delete');
+const $ = id => document.getElementById(id);
+const signIn = $('sign-in');
+const loginStatus = $('login-status');
 const loginPage = document.querySelector('.page');
+const workspace = $('workspace');
+const frame = $('diary-frame');
+const accessDialog = $('access-dialog');
+const accessIntro = $('access-intro');
+const stepDrive = $('step-drive');
+const stepUnlock = $('step-unlock');
+const driveState = $('drive-state');
+const unlockState = $('unlock-state');
+const unlockWaiting = $('unlock-waiting');
+const connect = $('connect');
+const closeAccess = $('close-access');
+const status = $('status');
+const createSection = $('create-section');
+const unlockSection = $('unlock-section');
+const generate = $('generate');
+const confirmation = $('confirmation');
+const phraseDisplay = $('phrase');
+const confirmPhrase = $('confirm-phrase');
+const unlockPhrase = $('unlock-phrase');
+const createButton = $('create-vault');
+const unlockButton = $('unlock-vault');
+const restoreButton = $('restore-vault');
+const restoreFile = $('restore-file');
+const restorePhrase = $('restore-phrase');
+const unlockPasskey = $('unlock-passkey');
+const addPasskeyButton = $('add-passkey');
+const passkeyStatus = $('passkey-status');
+const exportDialog = $('export-dialog');
+const exportPhrase = $('export-phrase');
+const exportStatus = $('export-status');
+const downloadBackup = $('download-backup');
+const cancelExport = $('cancel-export');
+const securityDialog = $('security-dialog');
+const securityPasskeys = $('security-passkeys');
+const securityStatus = $('security-status');
+const removePhrase = $('remove-phrase');
+const removePasskeysButton = $('remove-passkeys');
+const newPhraseButton = $('new-phrase');
+const newPhraseConfirmation = $('new-phrase-confirmation');
+const newPhraseDisplay = $('new-phrase-display');
+const confirmNewPhrase = $('confirm-new-phrase');
+const changePhraseButton = $('change-phrase');
+const closeSecurity = $('close-security');
+const unlockDelete = $('unlock-delete');
+const securityDelete = $('security-delete');
+const deleteDialog = $('delete-dialog');
+const deleteConfirm = $('delete-confirm');
+const deleteStatus = $('delete-status');
+const deleteButton = $('delete-diary');
+const closeDelete = $('close-delete');
 let identity;
 let generation = 0;
 let drive = null;
+let vaultExists = null;
 let vault = null;
 let generatedPhrase = '';
 let replacementPhrase = '';
 let creationUncertain = false;
 let saving = false;
+let busy = false;
+let amountsVisible = false;
+let revealAfterUnlock = false;
+let message = { text: '', error: false };
+let listener = null;
 const backupSizeLimit = 10 * 1024 * 1024;
+const defaultIntro = 'Amounts stay hidden until Google Drive access is granted and your diary is unlocked.';
 
-function showStatus(message, error = false) {
-  status.textContent = message;
+function shellState() {
+  return {
+    user: identity?.user ? { name: identity.user.name || '', email: identity.user.email || '' } : null,
+    drive: Boolean(drive),
+    vaultExists,
+    unlocked: Boolean(vault),
+    amountsVisible: Boolean(vault) && amountsVisible,
+    busy: busy || saving,
+    message: message.text,
+    error: message.error
+  };
+}
+
+function notify() {
+  if (!listener) return;
+  if (listener.win !== frame.contentWindow) { listener = null; return; }
+  try { listener.fn(shellState()); }
+  catch { listener = null; }
+}
+
+function showStatus(text, error = false) {
+  message = { text, error };
+  status.textContent = text;
   status.classList.toggle('error', error);
+  status.hidden = !text;
+  notify();
 }
 
 function stage(name) {
   createSection.hidden = name !== 'create';
   unlockSection.hidden = name !== 'unlock';
-  vaultReady.hidden = name !== 'ready';
+  unlockWaiting.hidden = Boolean(drive);
+  connect.hidden = Boolean(drive);
+  stepDrive.classList.toggle('done', Boolean(drive));
+  stepUnlock.classList.toggle('done', Boolean(vault));
+  driveState.textContent = drive ? '✓ Granted' : 'Not granted';
+  unlockState.textContent = vault ? '✓ Unlocked' : !drive ? 'Waiting for step 1' : vaultExists ? 'Locked' : 'No diary yet';
+}
+
+function vaultStage() {
+  stage(!drive ? 'none' : vaultExists ? 'unlock' : 'create');
 }
 
 function clearPhrase() {
@@ -96,20 +135,26 @@ function clearPhrase() {
   newPhraseConfirmation.hidden = true;
 }
 
-function setBusy(busy) {
-  signOut.disabled = busy;
-  connect.disabled = busy;
-  createButton.disabled = busy || creationUncertain;
-  unlockButton.disabled = busy;
-  generate.disabled = busy || creationUncertain;
-  lockButton.disabled = busy;
-  openDiary.disabled = busy;
-  restoreButton.disabled = busy || creationUncertain;
-  exportButton.disabled = busy;
-  openSecurity.disabled = busy;
-  unlockDelete.disabled = busy;
-  unlockPasskey.disabled = busy || !passkeysAvailable();
-  addPasskeyButton.disabled = busy || !passkeysAvailable();
+function setBusy(value) {
+  busy = value;
+  connect.disabled = value;
+  createButton.disabled = value || creationUncertain;
+  unlockButton.disabled = value;
+  generate.disabled = value || creationUncertain;
+  restoreButton.disabled = value || creationUncertain;
+  unlockDelete.disabled = value;
+  closeAccess.disabled = value;
+  unlockPasskey.disabled = value || !passkeysAvailable();
+  addPasskeyButton.disabled = value || !passkeysAvailable();
+  notify();
+}
+
+function setSaving(value) {
+  saving = value;
+  frame.inert = value;
+  if (value) frame.setAttribute('aria-busy', 'true');
+  else frame.removeAttribute('aria-busy');
+  notify();
 }
 
 function showPasskeys() {
@@ -117,7 +162,7 @@ function showPasskeys() {
   const count = vault.passkeyCount();
   passkeyStatus.textContent = !passkeysAvailable()
     ? 'Passkeys are not available in this browser. Keep using your recovery phrase.'
-    : count ? `${count} passkey${count === 1 ? '' : 's'} can unlock this diary. Your recovery phrase still works.` : 'No passkey yet. Add one on this device for faster unlocking.';
+    : count ? 'Your recovery phrase still works as a fallback.' : 'No passkey yet. Add one on this device for faster unlocking.';
   securityPasskeys.textContent = `${count} passkey${count === 1 ? '' : 's'} can currently unlock this diary.` +
     (vault.staleSnapshots ? ` ${vault.staleSnapshots} older snapshot${vault.staleSnapshots === 1 ? ' is' : 's are'} still waiting to be deleted; this is retried when you next unlock.` : '');
 }
@@ -126,49 +171,172 @@ function cleanupMessage() {
   return vault?.staleSnapshots ? ` ${vault.staleSnapshots} older snapshot${vault.staleSnapshots === 1 ? '' : 's'} could not be deleted yet and will be retried when you next unlock; they can no longer unlock the diary.` : '';
 }
 
-function unlocked(result, message) {
-  vault = result;
-  clearPhrase();
-  stage('ready');
-  connect.hidden = true;
-  showPasskeys();
-  showStatus(message + cleanupMessage());
+function reloadScreen() {
+  if (workspace.hidden) return;
+  listener = null;
+  try {
+    if (frame.contentWindow.location.origin === location.origin && frame.contentWindow.location.pathname !== 'blank') {
+      frame.contentWindow.location.reload();
+      return;
+    }
+  } catch {}
+  frame.src = 'dashboard-preview.html';
 }
 
-function lockVault() {
-  if (securityDialog.open) securityDialog.close();
+function unlocked(result, text) {
+  vault = result;
+  vaultExists = true;
+  creationUncertain = false;
+  clearPhrase();
+  exposeDiary();
+  amountsVisible = revealAfterUnlock;
+  revealAfterUnlock = false;
+  stage('none');
+  if (accessDialog.open) accessDialog.close();
+  showStatus(text + cleanupMessage());
+  reloadScreen();
+}
+
+function lockVault({ reload = true } = {}) {
+  for (const dialog of [securityDialog, exportDialog]) if (dialog.open) dialog.close();
   if (deleteDialog.open && !saving) deleteDialog.close();
   if (vault) vault.lock();
   vault = null;
+  amountsVisible = false;
   delete window.financialDiary;
+  clearPhrase();
+  vaultStage();
+  if (reload) reloadScreen();
+  notify();
+}
+
+function openAccess(intro = defaultIntro) {
+  if (!identity?.user || saving) return;
+  accessIntro.textContent = intro;
+  vaultStage();
+  status.hidden = !message.text;
+  if (!accessDialog.open) accessDialog.showModal();
+}
+
+async function connectDrive() {
+  if (!identity?.user || busy || saving) return;
+  const current = generation;
+  setBusy(true);
+  try {
+    await identity.authorizeDrive();
+    const candidate = new DriveSnapshots(() => identity.getDriveToken());
+    const snapshots = await candidate.list();
+    if (current !== generation) return;
+    drive = candidate;
+    vaultExists = snapshots.length > 0;
+    if (vaultExists) {
+      creationUncertain = false;
+      clearPhrase();
+      showStatus('Drive access granted. Choose Unlock diary in the account menu to see your entries.');
+    } else if (creationUncertain) {
+      showStatus('No snapshot is visible yet. Keep your phrase and reconnect later; do not create another vault until the previous attempt is resolved.', true);
+    } else {
+      showStatus('Drive access granted. No diary was found yet; create one or restore a backup.');
+    }
+    vaultStage();
+  } catch (error) {
+    if (current === generation) showStatus(error.message || 'Could not connect Google Drive.', true);
+  } finally { if (current === generation) setBusy(false); }
+}
+
+async function reconnectDrive() {
+  if (!identity?.user || busy || saving) return;
+  setBusy(true);
+  try {
+    await identity.authorizeDrive();
+    showStatus('Drive access renewed.');
+  } catch (error) { showStatus(error.message || 'Could not reconnect Drive.', true); }
+  finally { setBusy(false); }
+}
+
+function toggleAmounts() {
+  if (saving) return;
+  if (!vault) {
+    revealAfterUnlock = true;
+    openAccess(drive
+      ? 'To show amounts, unlock your diary with a passkey or your recovery phrase first.'
+      : 'To show amounts, first grant Google Drive access, then unlock your diary with a passkey or your recovery phrase.');
+    return;
+  }
+  amountsVisible = !amountsVisible;
+  notify();
+}
+
+function lockDiary() {
+  if (saving) throw new Error('Wait for the current save to finish.');
+  lockVault();
+  showStatus('Diary locked. Amounts stay hidden until you unlock it again.');
+}
+
+function signOutUser() {
+  if (saving) throw new Error('Wait for the current save to finish.');
+  generation++;
+  lockVault({ reload: false });
+  for (const dialog of [accessDialog, deleteDialog]) if (dialog.open) dialog.close();
+  identity.signOut();
+  drive = null;
+  vaultExists = null;
+  creationUncertain = false;
+  revealAfterUnlock = false;
+  message = { text: '', error: false };
+  status.hidden = true;
+  setBusy(false);
+  listener = null;
+  delete window.diaryShell;
   frame.src = 'about:blank';
   workspace.hidden = true;
   loginPage.hidden = false;
-  clearPhrase();
+  signIn.hidden = false;
+  loginStatus.textContent = 'Signed out of this application. Your Google browser session remains signed in.';
+}
+
+function installShell() {
+  window.diaryShell = Object.freeze({
+    getState: shellState,
+    subscribe: (win, fn) => { listener = { win, fn }; },
+    toggleAmounts,
+    connectDrive,
+    openAccess: () => { revealAfterUnlock = false; openAccess(); },
+    openSecurity: openSecurityDialog,
+    openExport,
+    reconnectDrive,
+    lock: lockDiary,
+    openDelete: openDeleteDialog,
+    signOut: signOutUser
+  });
 }
 
 function configure() {
+  const showLogin = (text, error = false) => {
+    loginStatus.textContent = text;
+    loginStatus.classList.toggle('error', error);
+  };
   if (!googleClientId.endsWith('.apps.googleusercontent.com')) {
-    showStatus('Google sign-in is not configured. Add your public OAuth web client ID to app-config.mjs.', true);
+    showLogin('Google sign-in is not configured. Add your public OAuth web client ID to app-config.mjs.', true);
     return;
   }
   if (!['https:', 'http:'].includes(location.protocol) || (location.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(location.hostname))) {
-    showStatus('Use an authorised HTTPS origin, or localhost for development.', true);
+    showLogin('Use an authorised HTTPS origin, or localhost for development.', true);
     return;
   }
-  showStatus('Loading Google Identity Services…');
+  showLogin('Loading Google Identity Services…');
   const script = document.createElement('script');
   script.src = 'https://accounts.google.com/gsi/client';
   script.onload = () => {
     if (!window.google?.accounts?.oauth2) {
-      showStatus('Google Identity Services is unavailable.', true);
+      showLogin('Google Identity Services is unavailable.', true);
       return;
     }
     identity = new GoogleIdentity(googleClientId, window.google);
     signIn.disabled = false;
-    showStatus('Ready to sign in. This is an experimental test diary; use fictional data only.');
+    showLogin('Ready to sign in. This is an experimental test diary; use fictional data only.');
   };
-  script.onerror = () => showStatus('Google Identity Services could not be loaded. Check your connection and try again.', true);
+  script.onerror = () => showLogin('Google Identity Services could not be loaded. Check your connection and try again.', true);
   document.head.append(script);
 }
 
@@ -176,42 +344,30 @@ signIn.addEventListener('click', async () => {
   const current = generation;
   signIn.disabled = true;
   try {
-    const user = await identity.signIn();
+    await identity.signIn();
     if (current !== generation) return;
-    signIn.hidden = true;
-    connect.hidden = false;
-    signOut.hidden = false;
-    showStatus(`Signed in as ${user.name || user.email || 'your Google account'}. Connect Drive separately to check access.`);
+    loginStatus.classList.remove('error');
+    loginStatus.textContent = '';
+    message = { text: '', error: false };
+    installShell();
+    vaultStage();
+    loginPage.hidden = true;
+    workspace.hidden = false;
+    frame.src = 'dashboard-preview.html';
   } catch (error) {
-    if (current === generation) showStatus(error.message || 'Google sign-in failed.', true);
+    if (current === generation) {
+      loginStatus.textContent = error.message || 'Google sign-in failed.';
+      loginStatus.classList.add('error');
+    }
   } finally { signIn.disabled = false; }
 });
 
-connect.addEventListener('click', async () => {
-  const current = generation;
-  connect.disabled = true;
-  try {
-    await identity.authorizeDrive();
-    const candidate = new DriveSnapshots(() => identity.getDriveToken());
-    const snapshots = await candidate.list();
-    if (current !== generation) return;
-    drive = candidate;
-    if (snapshots.length) {
-      creationUncertain = false;
-      clearPhrase();
-      stage('unlock');
-      showStatus('Drive connected. Unlock the test vault with its recovery phrase.');
-    } else if (creationUncertain) {
-      stage('create');
-      showStatus('No snapshot is visible yet. Keep your phrase and reconnect later; do not create another vault until the previous attempt is resolved.', true);
-    } else {
-      stage('create');
-      showStatus('Drive connected. No test vault was found.');
-    }
-    setBusy(false);
-  } catch (error) {
-    if (current === generation) showStatus(error.message || 'Could not connect Google Drive.', true);
-  } finally { connect.disabled = false; }
+connect.addEventListener('click', connectDrive);
+closeAccess.addEventListener('click', () => accessDialog.close());
+accessDialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
+accessDialog.addEventListener('close', () => {
+  revealAfterUnlock = false;
+  if (!vault) clearPhrase();
 });
 
 generate.addEventListener('click', () => {
@@ -232,7 +388,7 @@ createButton.addEventListener('click', async () => {
   try {
     const result = await VaultSync.create(drive, generatedPhrase, { personal: {}, investments: [], loans: [], expenses: [] });
     if (current !== generation) { result.lock(); return; }
-    unlocked(result, 'Encrypted test vault created and unlocked.');
+    unlocked(result, 'Encrypted test vault created and unlocked. Add a passkey from Security for faster unlocking.');
   } catch (error) {
     if (current !== generation) return;
     if (error.code === 'uncertain') creationUncertain = true;
@@ -246,9 +402,21 @@ unlockButton.addEventListener('click', async () => {
   try {
     const result = await VaultSync.unlock(drive, unlockPhrase.value);
     if (current !== generation) { result.lock(); return; }
-    unlocked(result, 'Test vault unlocked.');
+    unlocked(result, 'Diary unlocked.');
   } catch (error) {
     if (current === generation) showStatus(error.message || 'Could not unlock the test vault.', true);
+  } finally { setBusy(false); }
+});
+
+unlockPasskey.addEventListener('click', async () => {
+  const current = generation;
+  setBusy(true);
+  try {
+    const result = await VaultSync.unlockWithPasskey(drive, authenticatePasskey);
+    if (current !== generation) { result.lock(); return; }
+    unlocked(result, 'Diary unlocked with your passkey.');
+  } catch (error) {
+    if (current === generation) showStatus(error.message || 'Could not unlock with a passkey.', true);
   } finally { setBusy(false); }
 });
 
@@ -280,8 +448,6 @@ function openExport() {
   exportStatus.hidden = true;
   exportDialog.showModal();
 }
-exportButton.addEventListener('click', openExport);
-workspaceExport.addEventListener('click', openExport);
 cancelExport.addEventListener('click', () => exportDialog.close());
 exportDialog.addEventListener('close', () => {
   exportPhrase.value = '';
@@ -291,12 +457,7 @@ exportDialog.addEventListener('close', () => {
 exportDialog.addEventListener('cancel', event => { if (saving) event.preventDefault(); });
 downloadBackup.addEventListener('click', async () => {
   if (!vault || saving) return;
-  saving = true;
-  setBusy(true);
-  workspaceLock.disabled = true;
-  workspaceExport.disabled = true;
-  reauthorize.disabled = true;
-  frame.inert = true;
+  setSaving(true);
   downloadBackup.disabled = true;
   cancelExport.disabled = true;
   exportStatus.hidden = true;
@@ -316,33 +477,16 @@ downloadBackup.addEventListener('click', async () => {
     exportStatus.textContent = error.message || 'Could not export the encrypted backup.';
     exportStatus.hidden = false;
   } finally {
-    saving = false;
-    setBusy(false);
-    workspaceLock.disabled = false;
-    workspaceExport.disabled = false;
-    reauthorize.disabled = false;
-    frame.inert = false;
+    setSaving(false);
     downloadBackup.disabled = false;
     cancelExport.disabled = false;
   }
 });
 
-unlockPasskey.addEventListener('click', async () => {
-  const current = generation;
-  setBusy(true);
-  try {
-    const result = await VaultSync.unlockWithPasskey(drive, authenticatePasskey);
-    if (current !== generation) { result.lock(); return; }
-    unlocked(result, 'Diary unlocked with your passkey.');
-  } catch (error) {
-    if (current === generation) showStatus(error.message || 'Could not unlock with a passkey.', true);
-  } finally { setBusy(false); }
-});
-
 addPasskeyButton.addEventListener('click', async () => {
   if (!vault || saving) return;
   const current = generation;
-  saving = true;
+  setSaving(true);
   setBusy(true);
   try {
     const { credentialId, prfSalt, output } = await createPasskey(identity.user || {});
@@ -351,11 +495,11 @@ addPasskeyButton.addEventListener('click', async () => {
     await vault.addPasskey(credentialId, prfSalt, output);
     output.fill(0);
     showPasskeys();
-    showStatus('Passkey added. You can now unlock with it on this device; keep your recovery phrase as a fallback.');
+    securityMessage('Passkey added. You can now unlock with it on this device; keep your recovery phrase as a fallback.');
   } catch (error) {
-    if (current === generation) showStatus(error.message || 'Could not add a passkey.', true);
+    if (current === generation) securityMessage(error.message || 'Could not add a passkey.', true);
   } finally {
-    saving = false;
+    setSaving(false);
     setBusy(false);
   }
 });
@@ -369,10 +513,9 @@ function openSecurityDialog() {
   newPhraseConfirmation.hidden = true;
   securityStatus.hidden = true;
   showPasskeys();
+  setBusy(busy);
   securityDialog.showModal();
 }
-openSecurity.addEventListener('click', openSecurityDialog);
-workspaceSecurity.addEventListener('click', openSecurityDialog);
 closeSecurity.addEventListener('click', () => securityDialog.close());
 securityDialog.addEventListener('cancel', event => { if (saving) event.preventDefault(); });
 securityDialog.addEventListener('close', () => {
@@ -382,19 +525,18 @@ securityDialog.addEventListener('close', () => {
   removePhrase.value = '';
 });
 
-function securityMessage(message, error = false) {
-  securityStatus.textContent = message;
+function securityMessage(text, error = false) {
+  securityStatus.textContent = text;
   securityStatus.classList.toggle('error', error);
   securityStatus.hidden = false;
 }
 
 async function changeKeys(action, success) {
   if (!vault || saving) return;
-  saving = true;
+  setSaving(true);
   setBusy(true);
-  const controls = [removePasskeysButton, newPhraseButton, changePhraseButton, closeSecurity, workspaceLock, workspaceExport, workspaceSecurity, reauthorize];
+  const controls = [removePasskeysButton, newPhraseButton, changePhraseButton, closeSecurity, securityDelete];
   controls.forEach(control => { control.disabled = true; });
-  frame.inert = true;
   try {
     await action();
     showPasskeys();
@@ -403,10 +545,9 @@ async function changeKeys(action, success) {
   } catch (error) {
     securityMessage(error.message || 'The keys could not be changed.', true);
   } finally {
-    saving = false;
+    setSaving(false);
     setBusy(false);
     controls.forEach(control => { control.disabled = false; });
-    frame.inert = false;
   }
 }
 
@@ -459,39 +600,29 @@ deleteButton.addEventListener('click', async () => {
     return;
   }
   const current = generation;
-  saving = true;
+  setSaving(true);
   setBusy(true);
-  [deleteButton, closeDelete, workspaceLock, workspaceExport, workspaceSecurity, reauthorize].forEach(control => { control.disabled = true; });
-  frame.inert = true;
+  [deleteButton, closeDelete].forEach(control => { control.disabled = true; });
   try {
     await VaultSync.deleteDiary(drive);
     if (current !== generation) return;
     saving = false;
     deleteDialog.close();
-    lockVault();
+    vaultExists = false;
     creationUncertain = false;
-    stage('create');
+    lockVault();
     showStatus('Your diary was deleted from Google Drive. Exported backups and device passkeys are not affected; remove them separately. You can create a new diary or restore a backup.');
   } catch (error) {
     deleteStatus.textContent = error.message || 'The diary could not be deleted. Try again.';
     deleteStatus.hidden = false;
   } finally {
-    saving = false;
+    setSaving(false);
     setBusy(false);
-    [deleteButton, closeDelete, workspaceLock, workspaceExport, workspaceSecurity, reauthorize].forEach(control => { control.disabled = false; });
-    frame.inert = false;
+    [deleteButton, closeDelete].forEach(control => { control.disabled = false; });
   }
 });
 
-lockButton.addEventListener('click', () => {
-  lockVault();
-  stage('unlock');
-  connect.hidden = false;
-  showStatus('Test vault locked. Reconnect Drive if authorization has expired.');
-});
-
-openDiary.addEventListener('click', () => {
-  if (!vault) { showStatus('Unlock the test vault first.', true); return; }
+function exposeDiary() {
   async function saveSection(section, entries) {
     if (!vault) throw new Error('The diary is locked.');
     if (saving) throw new Error('A save is already in progress.');
@@ -505,23 +636,9 @@ openDiary.addEventListener('click', () => {
     const records = vault.getRecords();
     records[section] = structuredClone(entries);
     records.history = upsertHistory(records.history, netWorthPoint(records));
-    saving = true;
-    workspaceSecurity.disabled = true;
-    workspaceLock.disabled = true;
-    workspaceExport.disabled = true;
-    reauthorize.disabled = true;
-    frame.inert = true;
-    frame.setAttribute('aria-busy', 'true');
+    setSaving(true);
     try { await vault.save(records); }
-    finally {
-      saving = false;
-      workspaceSecurity.disabled = false;
-      workspaceLock.disabled = false;
-      workspaceExport.disabled = false;
-      reauthorize.disabled = false;
-      frame.inert = false;
-      frame.removeAttribute('aria-busy');
-    }
+    finally { setSaving(false); }
   }
   window.financialDiary = Object.freeze({
     getRecords: () => vault.getRecords(),
@@ -532,47 +649,18 @@ openDiary.addEventListener('click', () => {
       return { month, paise: monthlyExpenses, count: expenses.filter(entry => entry.date.startsWith(`${month}-`)).length };
     },
     getUser: () => ({ name: identity.user.name, email: identity.user.email }),
-    lock: () => {
-      if (saving) throw new Error('Wait for the current save to finish.');
-      lockButton.click();
-    },
-    signOut: () => {
-      if (saving) throw new Error('Wait for the current save to finish.');
-      signOut.click();
-    },
+    lock: lockDiary,
+    signOut: signOutUser,
     saveExpenses: expenses => saveSection('expenses', expenses),
     saveInvestments: investments => saveSection('investments', investments),
     saveLoans: loans => saveSection('loans', loans),
     savePersonal: personal => saveSection('personal', personal),
     saveRetirement: plan => saveSection('retirement', plan)
   });
-  loginPage.hidden = true;
-  workspace.hidden = false;
-  frame.src = 'dashboard-preview.html';
-});
+}
 
-workspaceLock.addEventListener('click', () => lockButton.click());
-reauthorize.addEventListener('click', async () => {
-  reauthorize.disabled = true;
-  try { await identity.authorizeDrive(); }
-  catch (error) { window.alert(error.message || 'Could not reconnect Drive.'); }
-  finally { reauthorize.disabled = false; }
-});
 window.addEventListener('beforeunload', event => {
   if (saving) { event.preventDefault(); event.returnValue = ''; }
-});
-
-signOut.addEventListener('click', () => {
-  generation++;
-  lockVault();
-  identity.signOut();
-  drive = null;
-  creationUncertain = false;
-  stage('none');
-  signIn.hidden = false;
-  connect.hidden = true;
-  signOut.hidden = true;
-  showStatus('Signed out of this application. Your Google browser session remains signed in.');
 });
 
 if (document.readyState === 'complete') configure();

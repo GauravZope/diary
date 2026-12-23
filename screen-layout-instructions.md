@@ -140,7 +140,16 @@ visual changes with the user.
    the same tab, synchronizing desktop and mobile controls.
 9. Show the signed-in Google user's initial in the top bar. Its account menu
    shows their name, email and a real logout action when Firebase is configured;
-   show an honest unavailable or signed-out state otherwise.
+   show an honest unavailable or signed-out state otherwise. In the working
+   diary (`index.html`) the menu is the only place for account controls: Drive
+   and lock status, the global Show/Hide amounts toggle, Grant Google Drive
+   access, Unlock (or Create or restore) diary, Security & passkeys, Export
+   encrypted backup, Reconnect Drive, Lock diary, Delete my diary and Sign out.
+   Screens hide their own amount toggles and follow the global state. After
+   sign-in the dashboard opens locked with amounts hidden and a banner pointing
+   to the menu; Show amounts while Drive access is missing or the diary is
+   locked opens a two-step "Open your diary" dialog (grant Drive, then unlock)
+   and reveals amounts after unlocking.
 
 ### Shared interaction and mobile guidelines
 

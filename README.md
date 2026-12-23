@@ -54,8 +54,25 @@ to share them in chat.
    put a client secret, access token, recovery phrase or financial records in
    this repository.
 5. Commit and push the config change. Wait for the GitHub Pages deployment,
-   then visit `https://gauravzope.github.io/diary/`. Sign in first, then choose
-   **Connect my Google Drive** and grant the requested permission.
+   then visit `https://gauravzope.github.io/diary/` and sign in.
+
+### Account menu
+
+After sign-in the dashboard opens straight away, locked, with sample figures
+and amounts hidden. Every account action lives in the top-right account menu
+(the avatar with your initial), which shows your name, email, Drive status and
+lock status:
+
+- **Show / Hide amounts** is the single, global amounts toggle for every
+  screen. While Drive access is missing or the diary is locked, choosing Show
+  amounts opens **Open your diary** instead, which asks you to (1) grant Drive
+  access and (2) unlock with a passkey or recovery phrase (or create/restore a
+  diary). Amounts are then shown once it unlocks.
+- **Grant Google Drive access**, **Unlock diary…** (or **Create or restore
+  diary…**) open the same two-step dialog.
+- **Security & passkeys…**, **Export encrypted backup…** and **Lock diary**
+  appear once unlocked; **Reconnect Drive** once Drive access is granted.
+- **Delete my diary…** and **Sign out** are also here.
 
 The app requests `drive.appdata`. You can create an encrypted test vault,
 confirm its generated phrase, and save fictional expenses. Keep the phrase
@@ -70,7 +87,7 @@ before trying again. Conflict resolution is not supported.
 
 ### Deleting the diary
 
-**Delete my diary…** in the Security dialog, or **Lost your phrase? Delete this
+**Delete my diary…** in the account menu, or **Lost your phrase? Delete this
 diary and start again** on the unlock screen, permanently deletes every
 snapshot (all key generations) from the Drive app folder after you type
 `DELETE`. The app re-lists Drive and reports an error if anything remains. The
@@ -81,7 +98,8 @@ separately (Google Account > Security > Third-party apps with account access).
 
 ### Passkeys
 
-After unlocking, choose **Add a passkey on this device**. Passkeys use the
+After unlocking, open **Security & passkeys…** in the account menu and choose
+**Add a passkey on this device**. Passkeys use the
 WebAuthn PRF extension to wrap the vault key, so they need a browser and
 authenticator that support PRF (recent Chrome, Edge or Safari with a
 platform or synced passkey); otherwise the app says so and you keep using the
