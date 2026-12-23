@@ -1,14 +1,16 @@
 const identityScopes = 'openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile';
 const driveScope = 'https://www.googleapis.com/auth/drive.appdata';
 const userInfoUrl = 'https://openidconnect.googleapis.com/v1/userinfo';
+const sessionKey = 'financial-diary-google-session';
 
 export class GoogleIdentity {
-  constructor(clientId, google, fetchRequest = globalThis.fetch.bind(globalThis)) {
+  constructor(clientId, google, fetchRequest = globalThis.fetch.bind(globalThis), storage = null) {
     if (typeof clientId !== 'string' || !clientId.endsWith('.apps.googleusercontent.com')) throw new TypeError('A Google OAuth web client ID is required.');
     if (!google?.accounts?.oauth2?.initTokenClient) throw new TypeError('Google Identity Services is unavailable.');
     this.clientId = clientId;
     this.google = google;
     this.fetchRequest = fetchRequest;
+    this.storage = storage;
     this.generation = 0;
     this.user = null;
     this.driveToken = null;
@@ -67,7 +69,30 @@ export class GoogleIdentity {
     if (generation !== this.generation) throw new Error('Sign-in was cancelled.');
     this.user = user;
     this.acceptDriveToken(response);
+    this.persist();
     return user;
+  }
+
+  // Keeps the Google session (not the vault key) for this tab only, so a
+  // reload does not sign out. The diary itself stays locked after a reload.
+  persist() {
+    if (!this.storage || !this.user) return;
+    try { this.storage.setItem(sessionKey, JSON.stringify({ user: this.user, driveToken: this.driveToken, driveExpiresAt: this.driveExpiresAt })); }
+    catch {}
+  }
+
+  restore() {
+    if (!this.storage) return null;
+    try {
+      const saved = JSON.parse(this.storage.getItem(sessionKey) || 'null');
+      if (!saved || typeof saved.user?.sub !== 'string' || !saved.user.sub) return null;
+      this.user = { sub: saved.user.sub, name: String(saved.user.name || ''), email: String(saved.user.email || '') };
+      if (typeof saved.driveToken === 'string' && Number(saved.driveExpiresAt) > Date.now()) {
+        this.driveToken = saved.driveToken;
+        this.driveExpiresAt = Number(saved.driveExpiresAt);
+      }
+      return this.user;
+    } catch { return null; }
   }
 
   hasDrive() {
@@ -84,6 +109,7 @@ export class GoogleIdentity {
     if (generation !== this.generation) throw new Error('Drive authorization was cancelled.');
     if (!this.user || user.sub !== this.user.sub) throw new Error('The Google Drive account does not match the signed-in account.');
     if (!this.acceptDriveToken(response)) throw new Error('Google returned an expired or invalid access token.');
+    this.persist();
   }
 
   getDriveToken() {
@@ -100,5 +126,6 @@ export class GoogleIdentity {
     this.user = null;
     this.driveToken = null;
     this.driveExpiresAt = 0;
+    try { this.storage?.removeItem(sessionKey); } catch {}
   }
 }

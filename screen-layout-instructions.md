@@ -141,8 +141,9 @@ visual changes with the user.
 9. Show the signed-in Google user's initial in the top bar. Its account menu
    shows their name, email and a real logout action inside the diary; standalone
    previews show an honest unavailable or signed-out state. In the working
-   diary (`index.html`) the menu is the only place for account controls: Drive
-   and lock status, the global Show/Hide amounts toggle, Grant Google Drive
+   diary (`index.html`) a switch-style "👁 Amounts" toggle (`role="switch"`)
+   sits left of the avatar as the single global amounts control, and the menu
+   holds every other account control: Drive and lock status, Grant Google Drive
    access, Unlock (or Create or restore) diary, Security & passkeys, Export
    encrypted backup, Reconnect Drive, Lock diary, Delete my diary and Sign out.
    Screens hide their own amount toggles and follow the global state. After

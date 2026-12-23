@@ -74,3 +74,16 @@ test('sign-out cancels an in-flight sign-in instead of restoring the session', a
   await assert.rejects(pending, /cancelled/);
   assert.equal(session.user, null);
 });
+
+test('keeps the Google session for the tab across reloads until sign-out', async () => {
+  const store = new Map();
+  const storage = { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value), removeItem: key => store.delete(key) };
+  const fetchRequest = async () => Response.json({ sub: 'account-a', email: 'a@example.com' });
+  const first = new GoogleIdentity('example.apps.googleusercontent.com', fakeGoogle([{ access_token: 'both', expires_in: 3600 }]), fetchRequest, storage);
+  await first.signIn();
+  const reloaded = new GoogleIdentity('example.apps.googleusercontent.com', fakeGoogle([]), fetchRequest, storage);
+  assert.equal(reloaded.restore().email, 'a@example.com');
+  assert.equal(reloaded.getDriveToken(), 'both');
+  reloaded.signOut();
+  assert.equal(new GoogleIdentity('example.apps.googleusercontent.com', fakeGoogle([]), fetchRequest, storage).restore(), null);
+});

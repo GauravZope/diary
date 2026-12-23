@@ -3,12 +3,11 @@ if (window.parent !== window) try {
   if (window.parent.location.origin === location.origin) diary = window.parent.financialDiary || null;
 } catch (error) { if (error.name !== 'SecurityError') throw error; }
 if (diary) {
-  const notice = document.querySelector('main > .notice');
-  notice.replaceChildren('Personal details are encrypted and saved to Drive when you choose Done in any section; payment cards are not stored. Copying places data on your device’s clipboard. ', notice.querySelector('.copy-styles'));
+  document.querySelector('main > .notice').textContent = `Details on this page are encrypted and saved to Drive when you choose Done in any section${document.getElementById('cards') ? '; payment cards are not stored' : ''}. Copying places data on your device’s clipboard.`;
   document.querySelector('.preview-tag').textContent = '✦ Your diary';
   document.querySelector('.foot').textContent = 'My Financial Diary · Saved details are encrypted in your Drive application-data folder.';
-  document.getElementById('cards').hidden = true;
-  document.querySelector('a[href="#cards"]').hidden = true;
+  document.getElementById('cards')?.remove();
+  document.querySelector('a[href="#cards"]')?.remove();
 }
 let savingPersonal = false;
 window.addEventListener('beforeunload', event => { if (savingPersonal) { event.preventDefault(); event.returnValue = ''; } });
@@ -22,15 +21,6 @@ function announce(message) {
   toastTimer = setTimeout(() => { toast.textContent = ''; }, 2500);
 }
 
-const styles = { overlap: '⧉', clipboard: '📋', text: 'Copy' };
-function updateCopyStyle() {
-  const style = document.getElementById('copy-style').value;
-  document.querySelectorAll('.copy').forEach(button => {
-    button.textContent = styles[style];
-    button.classList.toggle('text-style', style === 'text');
-  });
-}
-document.getElementById('copy-style').addEventListener('change', updateCopyStyle);
 
 function addCopyControls(container) {
   container.querySelectorAll('input, select').forEach(control => {
@@ -43,6 +33,7 @@ function addCopyControls(container) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'copy';
+    button.textContent = '⧉';
     button.setAttribute('aria-label', `Copy ${label}`);
     button.title = `Copy ${label}`;
     button.addEventListener('click', async event => {
@@ -63,14 +54,13 @@ function addCopyControls(container) {
     });
     wrapper.append(button);
   });
-  updateCopyStyle();
 }
 
 function setEditing(section, editing) {
   section.dataset.editing = String(editing);
   section.querySelectorAll('.content input, .content select').forEach(control => {
     if (control.matches('[data-never-edit]')) { control.disabled = true; return; }
-    if (control.matches('[data-calculated]')) { control.readOnly = true; return; }
+    if (control.matches('[data-calculated], [data-auto]')) { control.readOnly = true; return; }
     if (control.matches('select, input[type=checkbox], input[type=radio]')) control.disabled = !editing;
     else control.readOnly = !editing;
   });
@@ -109,6 +99,10 @@ document.querySelectorAll('.section').forEach(section => {
     if (savingPersonal) return;
     const editing = section.dataset.editing !== 'true';
     if (!editing && section.id === 'personal') {
+      const weight = document.getElementById('weight').value.trim();
+      if (weight && !(Number(weight) > 0 && Number(weight) < 500)) { announce('Enter weight in kg, for example 68.5'); return; }
+      const height = document.getElementById('height').value.trim();
+      if (height && !(Number(height) > 30 && Number(height) < 300)) { announce('Enter height in cm, for example 170'); return; }
       const value = document.getElementById('dob').value.trim();
       if (value && !previewSession.parseDob(value)) { announce('Enter a valid past date of birth in DD/MM/YYYY format'); return; }
       if (!diary) {
@@ -119,10 +113,15 @@ document.querySelectorAll('.section').forEach(section => {
     if (!editing && diary) {
       savingPersonal = true;
       section.inert = true;
-      try { await diary.savePersonal(collectPersonal()); }
+      try {
+        const record = collectPersonal(section.id === 'personal');
+        await diary.savePersonal(record);
+        weightLog = record.weightLog;
+      }
       catch (error) { announce(error.message || 'Personal details could not be saved.'); return; }
       finally { savingPersonal = false; section.inert = false; }
-    }
+    } else if (!editing && section.id === 'personal') weightLog = nextWeightLog();
+    if (!editing) renderWeight();
     section.open = true;
     setEditing(section, editing);
     if (!editing) announce(diary ? 'Saved to your encrypted diary' : section.id === 'personal' ? 'Date of birth shared for this tab session' : 'Preview changes remain until refresh');
@@ -164,11 +163,11 @@ function repeatEntry(button) {
 }
 
 const marital = document.getElementById('marital');
-function updateSpouse() { document.getElementById('spouse-field').hidden = marital.value !== 'Married'; }
-marital.addEventListener('change', updateSpouse);
+function updateSpouse() { if (marital) document.getElementById('spouse-field').hidden = marital.value !== 'Married'; }
+marital?.addEventListener('change', updateSpouse);
 updateSpouse();
 
-document.getElementById('cards').addEventListener('change', event => {
+document.getElementById('cards')?.addEventListener('change', event => {
   if (event.target.name !== 'category') return;
   const card = event.target.closest('.nested');
   card.querySelector('.credit-only').hidden = event.target.value !== 'Credit';
@@ -181,6 +180,7 @@ function monthIndex(value) {
 }
 function updateExperience() {
   const work = document.getElementById('work');
+  if (!work) return;
   const ranges = [];
   let invalid = false;
   work.querySelectorAll('.employment-entry').forEach(entry => {
@@ -202,17 +202,19 @@ function updateExperience() {
   document.getElementById('years').value = ranges.length && !invalid ? Math.floor(total / 12) : '';
   document.getElementById('months').value = ranges.length && !invalid ? total % 12 : '';
 }
-document.getElementById('work').addEventListener('input', updateExperience);
+document.getElementById('work')?.addEventListener('input', updateExperience);
 
 const dob = document.getElementById('dob');
-dob.addEventListener('input', () => {
-  const parsed = previewSession.parseDob(dob.value);
-  document.getElementById('age').value = parsed ? parsed.age : '';
-});
-try { dob.value = diary ? '' : previewSession.readDob(); dob.dispatchEvent(new Event('input')); }
-catch { announce('Could not read date of birth: browser session storage is unavailable'); }
+if (dob) {
+  dob.addEventListener('input', () => {
+    const parsed = previewSession.parseDob(dob.value);
+    document.getElementById('age').value = parsed ? parsed.age : '';
+  });
+  try { dob.value = diary ? '' : previewSession.readDob(); dob.dispatchEvent(new Event('input')); }
+  catch { announce('Could not read date of birth: browser session storage is unavailable'); }
+}
 window.addEventListener('preview-dob-changed', () => {
-  if (diary) return;
+  if (diary || !dob) return;
   try { dob.value = previewSession.readDob(); dob.dispatchEvent(new Event('input')); }
   catch { announce('Could not read date of birth: browser session storage is unavailable'); }
 });
@@ -232,27 +234,132 @@ function writeControl(control, value) {
   if (control.type === 'checkbox') control.checked = value === true;
   else if (typeof value === 'string') control.value = value;
 }
-function collectPersonal() {
-  const fields = {};
-  personalControls().forEach(control => { fields[controlKey(control)] = readControl(control); });
-  const groups = Object.fromEntries(repeatGroups.map(group => [group,
-    [...document.querySelectorAll(`.${group}`)].map(entry => [...entry.querySelectorAll('input, select')].map(readControl))]));
-  return { version: 1, fields, groups };
+// Personal details, Education & career and Bank & cards share one saved record,
+// so each page keeps the other pages' fields and only replaces its own.
+function savedPersonal() {
+  const saved = diary?.getRecords().personal;
+  return saved && typeof saved === 'object' && saved.version === 1 ? saved : {};
 }
+function collectPersonal(logWeight = false) {
+  const saved = savedPersonal();
+  const fields = saved.fields && typeof saved.fields === 'object' ? { ...saved.fields } : {};
+  personalControls().forEach(control => { fields[controlKey(control)] = readControl(control); });
+  const groups = saved.groups && typeof saved.groups === 'object' ? { ...saved.groups } : {};
+  repeatGroups.filter(group => document.querySelector(`[data-repeat="${group}"]`)).forEach(group => {
+    groups[group] = [...document.querySelectorAll(`.${group}`)].map(entry => [...entry.querySelectorAll('input, select')].map(readControl));
+  });
+  return { ...saved, version: 1, fields, groups, weightLog: logWeight ? nextWeightLog() : weightLog };
+}
+
+let weightLog = [];
+const today = () => new Date().toISOString().slice(0, 10);
+function cleanWeightLog(value) {
+  return (Array.isArray(value) ? value : [])
+    .filter(item => item && /^\d{4}-\d{2}-\d{2}$/.test(item.date) && Number(item.kg) > 0 && Number(item.kg) < 500)
+    .map(item => ({ date: item.date, kg: Number(item.kg) }))
+    .sort((a, b) => a.date.localeCompare(b.date)).slice(-500);
+}
+function nextWeightLog() {
+  const field = document.getElementById('weight');
+  const kg = Number(field?.value.trim());
+  if (!field || !field.value.trim() || !(kg > 0)) return weightLog;
+  if (weightLog.at(-1)?.kg === kg) return weightLog;
+  return [...weightLog.filter(item => item.date !== today()), { date: today(), kg }];
+}
+function displayDate(iso) {
+  const [year, month, day] = iso.split('-');
+  return `${day}/${month}/${year}`;
+}
+function renderWeight() {
+  const box = document.getElementById('weight-history');
+  if (!box) return;
+  box.hidden = !weightLog.length;
+  const list = document.getElementById('weight-log');
+  list.replaceChildren(...weightLog.slice().reverse().map(item => {
+    const row = document.createElement('li');
+    const date = document.createElement('span'); date.textContent = displayDate(item.date);
+    const kg = document.createElement('strong'); kg.textContent = `${item.kg} kg`;
+    row.append(date, kg);
+    return row;
+  }));
+  const chart = document.getElementById('weight-chart');
+  chart.replaceChildren();
+  chart.hidden = weightLog.length < 2;
+  if (weightLog.length < 2) return;
+  const values = weightLog.map(item => item.kg), min = Math.min(...values), max = Math.max(...values);
+  const points = values.map((kg, index) => `${(index / (values.length - 1) * 296 + 2).toFixed(1)},${(max === min ? 30 : 56 - (kg - min) / (max - min) * 52).toFixed(1)}`).join(' ');
+  const line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+  line.setAttribute('points', points);
+  line.setAttribute('fill', 'none');
+  line.setAttribute('stroke', '#2f8a68');
+  line.setAttribute('stroke-width', '2');
+  line.setAttribute('vector-effect', 'non-scaling-stroke');
+  chart.append(line);
+}
+
+// City/state come from the PIN code and branch from the IFSC code. Only the
+// PIN or IFSC is sent to the public lookup service, never other details.
+const lookups = new WeakMap();
+async function lookup(control, url, apply) {
+  const token = {};
+  lookups.set(control, token);
+  try {
+    const response = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' });
+    const data = response.ok ? await response.json() : null;
+    if (lookups.get(control) === token && !apply(data)) announce('Could not find that code. Check it and try again.');
+  } catch {
+    if (lookups.get(control) === token) announce('Lookup is unavailable right now. Try again later.');
+  }
+}
+document.addEventListener('input', event => {
+  const control = event.target;
+  if (!(control instanceof HTMLInputElement)) return;
+  if (control.matches('[data-pin]')) {
+    const grid = control.closest('.grid');
+    const city = grid.querySelector('[data-auto="city"]'), state = grid.querySelector('[data-auto="state"]');
+    city.value = state.value = '';
+    lookups.delete(control);
+    const pin = control.value.trim();
+    if (!/^[1-9]\d{5}$/.test(pin)) return;
+    lookup(control, `https://api.postalpincode.in/pincode/${pin}`, data => {
+      const office = data?.[0]?.Status === 'Success' ? data[0].PostOffice?.[0] : null;
+      if (!office || control.value.trim() !== pin) return false;
+      city.value = String(office.District || '');
+      state.value = String(office.State || '');
+      return true;
+    });
+  } else if (control.matches('[data-ifsc]')) {
+    const branch = control.closest('.grid').querySelector('[data-auto="branch"]');
+    const bank = control.closest('.grid').querySelector('[id^="bank-name"]');
+    branch.value = '';
+    lookups.delete(control);
+    const code = control.value.trim().toUpperCase();
+    if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(code)) return;
+    lookup(control, `https://ifsc.razorpay.com/${code}`, data => {
+      if (!data?.BRANCH || control.value.trim().toUpperCase() !== code) return false;
+      branch.value = String(data.BRANCH);
+      if (bank && !bank.value.trim() && data.BANK) bank.value = String(data.BANK);
+      return true;
+    });
+  }
+});
 function restorePersonal(saved) {
   if (!saved || typeof saved !== 'object' || saved.version !== 1) return;
   const fields = saved.fields && typeof saved.fields === 'object' ? saved.fields : {};
   personalControls().forEach(control => { if (Object.hasOwn(fields, controlKey(control))) writeControl(control, fields[controlKey(control)]); });
+  weightLog = cleanWeightLog(saved.weightLog);
+  renderWeight();
   repeatGroups.forEach(group => {
-    const entries = Array.isArray(saved.groups?.[group]) ? saved.groups[group].slice(0, 50) : [];
     const button = document.querySelector(`[data-repeat="${group}"]`);
+    if (!button) return;
+    const entries = Array.isArray(saved.groups?.[group]) ? saved.groups[group].slice(0, 50) : [];
     while (document.querySelectorAll(`.${group}`).length < entries.length) repeatEntry(button);
     document.querySelectorAll(`.${group}`).forEach((entry, index) => {
       const values = Array.isArray(entries[index]) ? entries[index] : [];
       entry.querySelectorAll('input, select').forEach((control, position) => writeControl(control, values[position]));
     });
   });
-  dob.dispatchEvent(new Event('input'));
+  dob?.dispatchEvent(new Event('input'));
   updateSpouse();
   updateExperience();
 }

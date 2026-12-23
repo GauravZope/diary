@@ -142,9 +142,9 @@ account action lives in the top-right account menu
 (the avatar with your initial), which shows your name, email, Drive status and
 lock status:
 
-- **Show / Hide amounts** is the single, global amounts toggle for every
-  screen. While Drive access is missing or the diary is locked, choosing Show
-  amounts opens **Open your diary** instead, which asks you to unlock with a
+- The **👁 Amounts** switch, just left of the avatar (outside the menu), is
+  the single, global amounts toggle for every screen. While Drive access is missing or the diary is locked, turning it on
+  opens **Open your diary** instead, which asks you to unlock with a
   passkey or recovery phrase (or create/restore a diary), and first to grant
   Drive access if it was declined at sign-in. Amounts are then shown once it unlocks.
 - **Grant Google Drive access**, **Unlock diary…** (or **Create or restore

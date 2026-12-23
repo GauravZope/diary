@@ -80,6 +80,7 @@ function shellState() {
   return {
     user: identity?.user ? { name: identity.user.name || '', email: identity.user.email || '' } : null,
     drive: Boolean(drive),
+    driveExpired: Boolean(drive) && !identity.hasDrive(),
     vaultExists,
     unlocked: Boolean(vault),
     amountsVisible: Boolean(vault) && amountsVisible,
@@ -232,7 +233,7 @@ async function connectDrive({ authorize = true } = {}) {
     if (vaultExists) {
       creationUncertain = false;
       clearPhrase();
-      showStatus(passkeysAvailable() ? 'Unlock with your passkey (fingerprint, face or device PIN) or your recovery phrase.' : 'Unlock with your recovery phrase.');
+      showStatus('');
     } else if (creationUncertain) {
       showStatus('No snapshot is visible yet. Keep your phrase and reconnect later; do not create another vault until the previous attempt is resolved.', true);
     } else {
@@ -249,7 +250,7 @@ async function reconnectDrive() {
   setBusy(true);
   try {
     await identity.authorizeDrive();
-    showStatus('Drive access renewed.');
+    showStatus('');
   } catch (error) { showStatus(error.message || 'Could not reconnect Drive.', true); }
   finally { setBusy(false); }
 }
@@ -332,12 +333,30 @@ function configure() {
       showLogin('Google Identity Services is unavailable.', true);
       return;
     }
-    identity = new GoogleIdentity(googleClientId, window.google);
+    let storage = null;
+    try { storage = window.sessionStorage; } catch {}
+    identity = new GoogleIdentity(googleClientId, window.google, undefined, storage);
     signIn.disabled = false;
     showLogin('Ready to sign in.');
+    if (identity.restore()) enterWorkspace(generation);
   };
   script.onerror = () => showLogin('Google Identity Services could not be loaded. Check your connection and try again.', true);
   document.head.append(script);
+}
+
+async function enterWorkspace(current) {
+  loginStatus.classList.remove('error');
+  loginStatus.textContent = '';
+  message = { text: '', error: false };
+  installShell();
+  vaultStage();
+  loginPage.hidden = true;
+  workspace.hidden = false;
+  frame.src = 'dashboard-preview.html';
+  if (identity.hasDrive()) await connectDrive({ authorize: false });
+  if (current !== generation) return;
+  openAccess(drive ? 'Unlock your diary to see your amounts.' : 'Grant Google Drive access to open your encrypted diary.');
+  if (drive && vaultExists && passkeysAvailable()) unlockPasskey.focus();
 }
 
 signIn.addEventListener('click', async () => {
@@ -346,18 +365,7 @@ signIn.addEventListener('click', async () => {
   try {
     await identity.signIn();
     if (current !== generation) return;
-    loginStatus.classList.remove('error');
-    loginStatus.textContent = '';
-    message = { text: '', error: false };
-    installShell();
-    vaultStage();
-    loginPage.hidden = true;
-    workspace.hidden = false;
-    frame.src = 'dashboard-preview.html';
-    if (identity.hasDrive()) await connectDrive({ authorize: false });
-    if (current !== generation) return;
-    openAccess(drive ? 'Signed in. Unlock your diary to see your amounts.' : 'Drive access was not granted during sign-in. Grant it to open your encrypted diary.');
-    if (drive && vaultExists && passkeysAvailable()) unlockPasskey.focus();
+    await enterWorkspace(current);
   } catch (error) {
     if (current === generation) {
       loginStatus.textContent = error.message || 'Google sign-in failed.';
@@ -365,6 +373,15 @@ signIn.addEventListener('click', async () => {
     }
   } finally { signIn.disabled = false; }
 });
+
+for (const [field, button] of [[unlockPhrase, unlockButton], [confirmPhrase, createButton], [restorePhrase, restoreButton], [exportPhrase, downloadBackup]]) {
+  field.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+    event.preventDefault();
+    if (!button.disabled) button.click();
+  });
+}
+setInterval(notify, 30000);
 
 connect.addEventListener('click', () => connectDrive());
 closeAccess.addEventListener('click', () => accessDialog.close());
@@ -406,7 +423,7 @@ unlockButton.addEventListener('click', async () => {
   try {
     const result = await VaultSync.unlock(drive, unlockPhrase.value);
     if (current !== generation) { result.lock(); return; }
-    unlocked(result, !result.passkeyCount() && passkeysAvailable() ? 'Diary unlocked. Next time, skip the phrase: add a passkey (fingerprint, face or device PIN) from Security in the account menu.' : 'Diary unlocked.');
+    unlocked(result, !result.passkeyCount() && passkeysAvailable() ? 'Tip: add a passkey (fingerprint, face or device PIN) from Security & passkeys to skip the phrase next time.' : '');
   } catch (error) {
     if (current === generation) showStatus(error.message || 'Could not unlock the diary.', true);
   } finally { setBusy(false); }
@@ -418,7 +435,7 @@ unlockPasskey.addEventListener('click', async () => {
   try {
     const result = await VaultSync.unlockWithPasskey(drive, authenticatePasskey);
     if (current !== generation) { result.lock(); return; }
-    unlocked(result, 'Diary unlocked with your passkey.');
+    unlocked(result, '');
   } catch (error) {
     if (current === generation) showStatus(error.message || 'Could not unlock with a passkey.', true);
   } finally { setBusy(false); }
@@ -438,7 +455,7 @@ restoreButton.addEventListener('click', async () => {
     catch { throw new Error('The selected file is not a valid JSON backup.'); }
     const result = await VaultSync.restore(drive, backup, restorePhrase.value);
     if (current !== generation) { result.lock(); return; }
-    unlocked(result, 'Encrypted test backup restored and unlocked.');
+    unlocked(result, 'Backup restored.');
   } catch (error) {
     if (current !== generation) return;
     if (error.code === 'uncertain') creationUncertain = true;

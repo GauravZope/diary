@@ -41,6 +41,17 @@ document.addEventListener('click',event=>{
     const link=document.createElement('a');link.href='investment-preview.html';link.className=investment.className+' plan-preview-link';link.innerHTML=investment.innerHTML;investment.replaceWith(link);
   }
   const spaceHeading=[...aside.querySelectorAll('.nav-label')].find(label=>label.textContent.trim()==='YOUR SPACE');
+  const personalItem=[...aside.querySelectorAll('.nav-item')].find(item=>item.textContent.trim().endsWith('Personal details'));
+  let after=personalItem;
+  for(const [href,label,icon] of [['education-career-preview.html','Education & career','✎'],['bank-cards-preview.html','Bank & cards','▭']]){
+    let item=[...aside.querySelectorAll('.nav-item')].find(node=>node.textContent.trim().endsWith(label));
+    if(!item&&after){
+      item=document.createElement('a');item.href=href;item.className='nav-item plan-preview-link';
+      const symbol=document.createElement('span');symbol.className='nav-icon';symbol.textContent=icon;
+      item.append(symbol,document.createTextNode(' '+label));after.after(item);
+    }
+    if(item)after=item;
+  }
   function makeSection(label,nextHeading,open){
     if(!label)return null;
     const section=document.createElement('details');section.className='desktop-nav-section';section.open=open;
@@ -56,7 +67,7 @@ document.addEventListener('click',event=>{
   const nav=document.createElement('nav');nav.setAttribute('aria-label','Navigation');
   const space=document.createElement('details');space.open=true;
   const spaceSummary=document.createElement('summary');spaceSummary.textContent='Your Space';space.append(spaceSummary);
-  const spacePages=[['dashboard-preview.html','Dashboard'],['personal-details-preview.html','Personal details'],['investment-preview.html','Investments'],['expense-preview.html','Expenses'],['loan-preview.html','Loans']];
+  const spacePages=[['dashboard-preview.html','Dashboard'],['personal-details-preview.html','Personal details'],['education-career-preview.html','Education & career'],['bank-cards-preview.html','Bank & cards'],['investment-preview.html','Investments'],['expense-preview.html','Expenses'],['loan-preview.html','Loans']];
   if(spaceSection)for(const item of spaceSection.querySelectorAll('.nav-item')){
     const match=spacePages.find(([,label])=>item.textContent.trim().endsWith(label));
     if(match&&item.tagName==='DIV'&&!item.classList.contains('active')){
@@ -148,7 +159,15 @@ document.addEventListener('click',event=>{
     style.sheet.insertRule('.account-message.error{background:#fff4ef;color:#874d36}',style.sheet.cssRules.length);
     style.sheet.insertRule('.account-actions{display:grid;gap:6px;margin-top:12px}',style.sheet.cssRules.length);
     style.sheet.insertRule('.account-card .account-actions button{display:block;width:100%;text-align:left}',style.sheet.cssRules.length);
-    style.sheet.insertRule('.account-card .account-actions .menu-amounts{background:#176b56;color:white}',style.sheet.cssRules.length);
+    style.sheet.insertRule('.amounts-switch{display:inline-flex;align-items:center;gap:7px;margin-right:10px;border:0;background:none;padding:4px;color:#385247;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}',style.sheet.cssRules.length);
+    style.sheet.insertRule('.amounts-switch .track{position:relative;width:34px;height:20px;border-radius:10px;background:#c9d6cf;transition:background .15s}',style.sheet.cssRules.length);
+    style.sheet.insertRule('.amounts-switch .track:after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:white;box-shadow:0 1px 3px #0003;transition:transform .15s}',style.sheet.cssRules.length);
+    style.sheet.insertRule('.amounts-switch[aria-checked="true"] .track{background:#176b56}',style.sheet.cssRules.length);
+    style.sheet.insertRule('.amounts-switch[aria-checked="true"] .track:after{transform:translateX(14px)}',style.sheet.cssRules.length);
+    style.sheet.insertRule('.amounts-switch:disabled{opacity:.5;cursor:not-allowed}',style.sheet.cssRules.length);
+    style.sheet.insertRule('.amounts-switch:focus-visible{outline:2px solid #176b56;outline-offset:2px;border-radius:6px}',style.sheet.cssRules.length);
+    style.sheet.insertRule('.account-wrap{display:flex;align-items:center}',style.sheet.cssRules.length);
+    style.sheet.insertRule('@media(max-width:720px){.amounts-switch .label{display:none}}',style.sheet.cssRules.length);
     style.sheet.insertRule('.account-card .account-actions .menu-danger{background:#fff4ef;color:#9b3b22}',style.sheet.cssRules.length);
     style.sheet.insertRule('.account-actions hr{width:100%;border:0;border-top:1px solid #e6eeea;margin:4px 0}',style.sheet.cssRules.length);
     style.sheet.insertRule('.account-note{margin:10px 0 0;font-size:10px!important;color:#936146}',style.sheet.cssRules.length);
@@ -168,17 +187,23 @@ document.addEventListener('click',event=>{
       return button;
     };
     const rule=()=>document.createElement('hr');
-    const amounts=item('◉  Show amounts',()=>shell.toggleAmounts(),'menu-amounts',true);
-    const grant=item('Grant Google Drive access',()=>shell.connectDrive(),'',true);
+    const amounts=document.createElement('button');amounts.type='button';amounts.className='amounts-switch';amounts.setAttribute('role','switch');amounts.setAttribute('aria-label','Show amounts');amounts.title='Show or hide amounts';
+    const amountsLabel=document.createElement('span');amountsLabel.className='label';amountsLabel.textContent='Amounts';amountsLabel.setAttribute('aria-hidden','true');
+    const track=document.createElement('span');track.className='track';track.setAttribute('aria-hidden','true');
+    const eye=document.createElement('span');eye.textContent='👁';eye.setAttribute('aria-hidden','true');
+    amounts.append(eye,amountsLabel,track);
+    amounts.addEventListener('click',()=>{try { shell.toggleAmounts(); } catch(error) { account.open=true;status.textContent=error.message||'That action is unavailable right now.';status.classList.add('error');status.hidden=false; }});
+    const wrap=document.createElement('div');wrap.className='account-wrap';account.replaceWith(wrap);wrap.append(amounts,account);
+    let driveExpired=false;
+    const grant=item('Grant Google Drive access',()=>driveExpired?shell.reconnectDrive():shell.connectDrive(),'',true);
     const unlock=item('Unlock diary…',()=>shell.openAccess());
     const securityItem=item('Security & passkeys…',()=>shell.openSecurity());
     const exportItem=item('Export encrypted backup…',()=>shell.openExport());
-    const reconnect=item('Reconnect Drive',()=>shell.reconnectDrive(),'',true);
     const lock=item('Lock diary',()=>shell.lock());
     const remove=item('Delete my diary…',()=>shell.openDelete(),'menu-danger');
     const logout=item('Sign out',()=>shell.signOut());
     const firstRule=rule(),lastRule=rule();
-    actions.append(amounts,grant,unlock,securityItem,exportItem,reconnect,lock,firstRule,remove,lastRule,logout);
+    actions.append(grant,unlock,securityItem,exportItem,lock,firstRule,remove,lastRule,logout);
     const note=document.createElement('p');note.className='account-note';note.textContent='Your entries are encrypted before they reach Google Drive.';
     card.replaceChildren(name,email,state,status,actions,note);
     const banner=document.createElement('div');banner.className='shell-lock-note';banner.setAttribute('role','status');
@@ -201,16 +226,17 @@ document.addEventListener('click',event=>{
       name.textContent=user.name||'Google account';
       email.textContent=user.email||'Email unavailable';
       state.replaceChildren(
-        `Google Drive: ${current.drive?'access granted':'not granted'}`,document.createElement('br'),
+        `Google Drive: ${current.driveExpired?'session expired':current.drive?'access granted':'not granted'}`,document.createElement('br'),
         `Diary: ${current.unlocked?'unlocked':!current.drive?'locked':current.vaultExists===false?'not created yet':'locked'}`);
       status.textContent=current.message;status.classList.toggle('error',current.error);status.hidden=!current.message;
-      amounts.textContent=current.amountsVisible?'◉  Hide amounts':'◉  Show amounts';
-      amounts.setAttribute('aria-pressed',String(current.amountsVisible));
-      grant.hidden=current.drive;
+      amounts.setAttribute('aria-checked',String(current.amountsVisible));
+      amounts.disabled=current.busy;
+      driveExpired=current.driveExpired;
+      grant.hidden=current.drive&&!current.driveExpired;
+      grant.textContent=current.driveExpired?'Reconnect Google Drive (session expired)':'Grant Google Drive access';
       unlock.hidden=!current.drive||current.unlocked;
       unlock.textContent=current.vaultExists===false?'Create or restore diary…':'Unlock diary…';
       securityItem.hidden=exportItem.hidden=lock.hidden=!current.unlocked;
-      reconnect.hidden=!current.drive;
       remove.hidden=firstRule.hidden=!current.drive||current.vaultExists===false;
       for(const button of actions.querySelectorAll('button'))button.disabled=current.busy;
       bannerText.textContent=!current.drive
