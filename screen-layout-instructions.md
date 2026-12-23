@@ -69,7 +69,8 @@ will be automatic.
   but not against a compromised app, browser or device while unlocked. File
   metadata may remain visible. Never store CVV, and minimize other sensitive
   data. Do not treat the current preview as secure storage.
-- Google sign-in and authorization to access Drive are separate consent steps.
+- Google sign-in requests the identity scopes and `drive.appdata` in one
+  consent; Drive is optional there and can be granted later from the menu.
   Use the minimum scope and handle denied, expired or revoked permissions
   explicitly. A deployed app needs an authorized web origin and may require
   Google OAuth verification. Drive data counts against the user's storage.
@@ -147,7 +148,7 @@ visual changes with the user.
    Screens hide their own amount toggles and follow the global state. After
    sign-in the dashboard opens locked with amounts hidden and a banner pointing
    to the menu; Show amounts while Drive access is missing or the diary is
-   locked opens a two-step "Open your diary" dialog (grant Drive, then unlock)
+   locked opens the "Open your diary" dialog (grant Drive if declined, then unlock); it also opens automatically after sign-in
    and reveals amounts after unlocking.
 
 ### Shared interaction and mobile guidelines

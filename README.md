@@ -81,7 +81,7 @@ One-time setup:
    client and add `https://<site>.netlify.app` as an authorized JavaScript
    origin. Keep the same client ID: the Drive app folder belongs to the OAuth
    client, so the existing diary stays available.
-6. Visit the Netlify site, sign in, grant Drive access and unlock with the
+6. Visit the Netlify site, sign in (Drive access is part of the same consent) and unlock with the
    **recovery phrase**. Passkeys are bound to the site address, so add a new
    passkey here (**Security & passkeys…**); old github.io passkeys no longer
    work. Check that the security headers are present, for example with
@@ -125,16 +125,28 @@ reference links open in a new tab.
 
 ### Account menu
 
-After sign-in the dashboard opens straight away, locked, with sample figures
-and amounts hidden. Every account action lives in the top-right account menu
+Sign-in is one Google popup that asks for your profile and the diary's private
+Drive app folder (`drive.appdata`) together. If you untick Drive on Google's
+consent screen you are still signed in, and can grant it later from the menu.
+The dashboard then opens with **Open your diary** already showing, with
+**Unlock with passkey** focused: one fingerprint, face or device-PIN check
+unlocks it, and the recovery phrase remains the fallback. Google sign-in is
+still required each visit, because the encrypted diary lives in your Drive and
+only a Google token can read it; the passkey replaces typing the phrase, not
+Google. After unlocking with the phrase, the app suggests adding a passkey.
+Reconnect Drive re-authorizes the same account with a login hint, so it is
+usually a popup that closes by itself.
+
+Until unlocked, the dashboard shows sample figures with amounts hidden. Every
+account action lives in the top-right account menu
 (the avatar with your initial), which shows your name, email, Drive status and
 lock status:
 
 - **Show / Hide amounts** is the single, global amounts toggle for every
   screen. While Drive access is missing or the diary is locked, choosing Show
-  amounts opens **Open your diary** instead, which asks you to (1) grant Drive
-  access and (2) unlock with a passkey or recovery phrase (or create/restore a
-  diary). Amounts are then shown once it unlocks.
+  amounts opens **Open your diary** instead, which asks you to unlock with a
+  passkey or recovery phrase (or create/restore a diary), and first to grant
+  Drive access if it was declined at sign-in. Amounts are then shown once it unlocks.
 - **Grant Google Drive access**, **Unlock diary…** (or **Create or restore
   diary…**) open the same two-step dialog.
 - **Security & passkeys…**, **Export encrypted backup…** and **Lock diary**

@@ -15,20 +15,30 @@ export class GoogleIdentity {
     this.driveExpiresAt = 0;
   }
 
-  requestToken(scope) {
+  requestToken(scope, { required = scope, prompt = '', hint } = {}) {
     return new Promise((resolve, reject) => {
       const client = this.google.accounts.oauth2.initTokenClient({
         client_id: this.clientId,
         scope,
+        ...(hint ? { login_hint: hint } : {}),
         callback: response => {
           if (response.error || !response.access_token) reject(new Error('Google authorization was denied or failed.'));
-          else if (!this.google.accounts.oauth2.hasGrantedAllScopes(response, ...scope.split(' '))) reject(new Error('The required Google permissions were not granted.'));
+          else if (!this.google.accounts.oauth2.hasGrantedAllScopes(response, ...required.split(' '))) reject(new Error('The required Google permissions were not granted.'));
           else resolve(response);
         },
         error_callback: () => reject(new Error('The Google authorization window was closed or could not open.'))
       });
-      client.requestAccessToken({ prompt: 'select_account' });
+      client.requestAccessToken({ prompt });
     });
+  }
+
+  acceptDriveToken(response) {
+    if (!this.google.accounts.oauth2.hasGrantedAllScopes(response, driveScope)) return false;
+    const seconds = Number(response.expires_in);
+    if (!Number.isFinite(seconds) || seconds <= 30) return false;
+    this.driveToken = response.access_token;
+    this.driveExpiresAt = Date.now() + (seconds - 30) * 1000;
+    return true;
   }
 
   async profile(token) {
@@ -44,14 +54,24 @@ export class GoogleIdentity {
     return { sub: user.sub, name: typeof user.name === 'string' ? user.name : '', email: typeof user.email === 'string' ? user.email : '' };
   }
 
+  // Requests Drive access in the same consent as sign-in. If the user unticks
+  // Drive on Google's consent screen, sign-in still succeeds without it.
   async signIn() {
     this.signOut();
     const generation = this.generation;
-    const response = await this.requestToken(identityScopes);
+    const response = await this.requestToken(`${identityScopes} ${driveScope}`, {
+      required: identityScopes,
+      prompt: 'select_account'
+    });
     const user = await this.profile(response.access_token);
     if (generation !== this.generation) throw new Error('Sign-in was cancelled.');
     this.user = user;
+    this.acceptDriveToken(response);
     return user;
+  }
+
+  hasDrive() {
+    return Boolean(this.user && this.driveToken && Date.now() < this.driveExpiresAt);
   }
 
   async authorizeDrive() {
@@ -59,14 +79,11 @@ export class GoogleIdentity {
     this.driveToken = null;
     this.driveExpiresAt = 0;
     const generation = this.generation;
-    const response = await this.requestToken(`${identityScopes} ${driveScope}`);
+    const response = await this.requestToken(`${identityScopes} ${driveScope}`, { hint: this.user.email || undefined });
     const user = await this.profile(response.access_token);
     if (generation !== this.generation) throw new Error('Drive authorization was cancelled.');
     if (!this.user || user.sub !== this.user.sub) throw new Error('The Google Drive account does not match the signed-in account.');
-    const seconds = Number(response.expires_in);
-    if (!Number.isFinite(seconds) || seconds <= 30) throw new Error('Google returned an expired or invalid access token.');
-    this.driveToken = response.access_token;
-    this.driveExpiresAt = Date.now() + (seconds - 30) * 1000;
+    if (!this.acceptDriveToken(response)) throw new Error('Google returned an expired or invalid access token.');
   }
 
   getDriveToken() {

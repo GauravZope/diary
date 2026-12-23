@@ -218,12 +218,12 @@ function openAccess(intro = defaultIntro) {
   if (!accessDialog.open) accessDialog.showModal();
 }
 
-async function connectDrive() {
+async function connectDrive({ authorize = true } = {}) {
   if (!identity?.user || busy || saving) return;
   const current = generation;
   setBusy(true);
   try {
-    await identity.authorizeDrive();
+    if (authorize) await identity.authorizeDrive();
     const candidate = new DriveSnapshots(() => identity.getDriveToken());
     const snapshots = await candidate.list();
     if (current !== generation) return;
@@ -232,7 +232,7 @@ async function connectDrive() {
     if (vaultExists) {
       creationUncertain = false;
       clearPhrase();
-      showStatus('Drive access granted. Choose Unlock diary in the account menu to see your entries.');
+      showStatus(passkeysAvailable() ? 'Unlock with your passkey (fingerprint, face or device PIN) or your recovery phrase.' : 'Unlock with your recovery phrase.');
     } else if (creationUncertain) {
       showStatus('No snapshot is visible yet. Keep your phrase and reconnect later; do not create another vault until the previous attempt is resolved.', true);
     } else {
@@ -354,6 +354,10 @@ signIn.addEventListener('click', async () => {
     loginPage.hidden = true;
     workspace.hidden = false;
     frame.src = 'dashboard-preview.html';
+    if (identity.hasDrive()) await connectDrive({ authorize: false });
+    if (current !== generation) return;
+    openAccess(drive ? 'Signed in. Unlock your diary to see your amounts.' : 'Drive access was not granted during sign-in. Grant it to open your encrypted diary.');
+    if (drive && vaultExists && passkeysAvailable()) unlockPasskey.focus();
   } catch (error) {
     if (current === generation) {
       loginStatus.textContent = error.message || 'Google sign-in failed.';
@@ -362,7 +366,7 @@ signIn.addEventListener('click', async () => {
   } finally { signIn.disabled = false; }
 });
 
-connect.addEventListener('click', connectDrive);
+connect.addEventListener('click', () => connectDrive());
 closeAccess.addEventListener('click', () => accessDialog.close());
 accessDialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
 accessDialog.addEventListener('close', () => {
@@ -402,7 +406,7 @@ unlockButton.addEventListener('click', async () => {
   try {
     const result = await VaultSync.unlock(drive, unlockPhrase.value);
     if (current !== generation) { result.lock(); return; }
-    unlocked(result, 'Diary unlocked.');
+    unlocked(result, !result.passkeyCount() && passkeysAvailable() ? 'Diary unlocked. Next time, skip the phrase: add a passkey (fingerprint, face or device PIN) from Security in the account menu.' : 'Diary unlocked.');
   } catch (error) {
     if (current === generation) showStatus(error.message || 'Could not unlock the test vault.', true);
   } finally { setBusy(false); }

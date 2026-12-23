@@ -45,7 +45,7 @@
     <main class="right"><div class="card">
       <span class="tag">MY FINANCIAL DIARY</span>
       <h2>Welcome to your diary.</h2>
-      <p class="sub">Sign in to open your diary. Drive access, unlocking and every other option live in the account menu at the top right.</p>
+      <p class="sub">Sign in with Google once (this also grants access to the diary's private Drive folder), then unlock with your fingerprint, face, device PIN or recovery phrase.</p>
       <p class="notice"><strong>Experimental.</strong> Encryption, passkeys and backup have not been independently security-reviewed, and multi-device conflicts are blocked rather than merged. Use fictional data only.</p>
       <button id="sign-in" class="primary" type="button" disabled>Sign in with Google</button>
       <p id="login-status" class="status" role="status" aria-live="polite">Checking configuration…</p>
@@ -86,7 +86,7 @@
         </section>
         <section id="unlock-section" hidden aria-labelledby="unlock-title">
           <h3 id="unlock-title">Unlock your test vault</h3>
-          <button id="unlock-passkey" type="button" class="primary">Unlock with passkey</button>
+          <button id="unlock-passkey" type="button" class="primary">Unlock with passkey (fingerprint, face or PIN)</button>
           <p>Or use your recovery phrase:</p>
           <label class="vault-label" for="unlock-phrase">24-word recovery phrase</label>
           <textarea id="unlock-phrase" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
