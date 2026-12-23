@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src 'self' https://www.googleapis.com https://openidconnect.googleapis.com https://accounts.google.com/gsi/; frame-src 'self' https://accounts.google.com/gsi/; img-src 'self' data: blob:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><script src="frame-guard.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Scan a document — My Financial Diary</title>
   <style>
@@ -24,30 +25,6 @@
     <div class="actions"><button class="button primary" type="button" disabled>Scan document</button></div>
     <p class="foot">This is an illustrative layout, not a working OCR tool.</p>
   </main>
-  <script>
-    const scanTypes = {
-      aadhaar: {
-        heading: 'Scan Aadhaar',
-        description: 'Explore how Aadhaar details might be reviewed for your personal profile.',
-        upload: 'Choose an Aadhaar document'
-      },
-      bank: {
-        heading: 'Scan a cheque or bank statement',
-        description: 'Explore how bank account details might be reviewed from a cheque or statement.',
-        upload: 'Choose a cheque or bank statement'
-      },
-      card: {
-        heading: 'Scan a payment card',
-        description: 'Explore card details for review. Avoid capturing CVV or full card numbers.',
-        upload: 'Choose a payment card image'
-      }
-    };
-    const selected = scanTypes[new URLSearchParams(location.search).get('type')];
-    if (selected) {
-      document.getElementById('scan-heading').textContent = selected.heading;
-      document.getElementById('scan-description').textContent = selected.description;
-      document.getElementById('upload-heading').textContent = selected.upload;
-    }
-  </script>
+  <script src="ocr-preview.page.js"></script>
 </body>
 </html>

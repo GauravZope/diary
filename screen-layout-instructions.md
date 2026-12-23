@@ -18,10 +18,9 @@ will be automatic.
 - Intended use is personal and limited to family and friends, not a public
   commercial service. Sharing the app does not share individual diaries.
 - Google sign-in and storage in each user's own Google Drive are the selected
-  direction. The login preview currently contains a Firebase Google sign-in
-  integration awaiting project setup; the separate experimental entry page
-  uses Google Identity Services and a test Drive vault. The finished financial
-  data sync is not implemented.
+  direction. The diary entry page (`index.html`) uses Google Identity Services
+  and an encrypted Drive vault; the standalone login preview is design-only and
+  its sign-in is disabled.
 - Use INR and Indian number formatting for monetary amounts.
 - Financial data is entered manually initially.
 - Hide amounts by default and provide an explicit show/hide control.
@@ -139,8 +138,8 @@ visual changes with the user.
    and Calculators collapsed; preserve the user's choice across navigation in
    the same tab, synchronizing desktop and mobile controls.
 9. Show the signed-in Google user's initial in the top bar. Its account menu
-   shows their name, email and a real logout action when Firebase is configured;
-   show an honest unavailable or signed-out state otherwise. In the working
+   shows their name, email and a real logout action inside the diary; standalone
+   previews show an honest unavailable or signed-out state. In the working
    diary (`index.html`) the menu is the only place for account controls: Drive
    and lock status, the global Show/Hide amounts toggle, Grant Google Drive
    access, Unlock (or Create or restore) diary, Security & passkeys, Export
@@ -231,14 +230,12 @@ records; they do not enable shared family access.
 
 ## Login and OCR previews
 
-- `login-preview.html` provides a Google sign-in screen using Firebase
-  Authentication. Set the Firebase web app configuration in `preview-session.js`, enable
-  Google in Firebase Authentication and authorise the intended web origin.
-  Serve the preview over an authorised HTTP(S) origin; `file://` cannot be used
-  for sign-in. For local exploration, an example is
-  `python3 -m http.server 8000 --bind 127.0.0.1`, provided the corresponding
-  host is authorised in Firebase. Firebase configuration is project-specific;
-  do not place service-account credentials or other secrets in the webpage.
+- `login-preview.html` is a design-only sign-in screen; its sign-in is
+  disabled. Real sign-in happens on `index.html`.
+- Every page carries the same Content Security Policy `<meta>` tag and loads
+  `frame-guard.js` first. Do not add inline `<script>` blocks, inline event
+  handlers or third-party scripts: put page code in a separate file (pages use
+  `<page>.page.js` / `.page.mjs`) and copy the policy tag into new pages.
 - Opened standalone, the preview files use illustrative data. Inside the
   unlocked diary (`index.html`), Personal details, Investments, Expenses and
   Loans save to the encrypted Drive vault, and the Dashboard shows estimated

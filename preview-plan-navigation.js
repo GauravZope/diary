@@ -1,3 +1,7 @@
+document.addEventListener('click',event=>{
+  const link=event.target instanceof Element&&event.target.closest('a[href]');
+  if(link&&new URL(link.href,location.href).origin!==location.origin){link.target='_blank';link.rel='noopener noreferrer';}
+},true);
 (() => {
   const aside=document.querySelector('.shell > aside[aria-label="Planned navigation"]');
   if(!aside)return;

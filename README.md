@@ -56,6 +56,23 @@ to share them in chat.
 5. Commit and push the config change. Wait for the GitHub Pages deployment,
    then visit `https://gauravzope.github.io/diary/` and sign in.
 
+### Browser hardening
+
+Every page sets a Content Security Policy (`<meta http-equiv>`) that allows
+scripts only from this site and Google Identity Services, network calls only to
+this site and Google's APIs, and no plugins, `<base>` changes or form
+submissions. Pages contain no inline scripts; page code lives in
+`*.page.js` / `*.page.mjs` files, so keep new code in separate files and copy
+the policy tag into any new page. `frame-guard.js` runs first on every page and
+blanks the page if another site embeds it (GitHub Pages cannot send
+`frame-ancestors` headers). External reference links open in a new tab.
+
+Because GitHub Pages serves all of an account's project sites from the same
+origin (`gauravzope.github.io`), any other site published from this account
+could read an unlocked diary and use its passkeys. Keep GitHub Pages disabled
+(Settings > Pages > Source: None, not just unpublished) on every other
+repository in the account, or move the diary to its own domain.
+
 ### Account menu
 
 After sign-in the dashboard opens straight away, locked, with sample figures
