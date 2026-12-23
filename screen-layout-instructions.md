@@ -89,7 +89,11 @@ will be automatic.
   and vault key rotation as distinct actions. The working diary implements
   them in the Passkeys & recovery phrase dialog: removing passkeys removes
   all of them and changing the phrase also removes passkeys, both by key
-  rotation with a Drive `generation` property. Hiding links is not an access
+  rotation with a Drive `generation` property.
+  Deleting the whole diary (typed `DELETE` confirmation; also offered on the
+  unlock screen for a lost phrase) removes every snapshot and returns to the
+  create/restore step; exported backups, device passkeys and Google consent
+  must be removed separately. Hiding links is not an access
   control: the standalone preview URL remains directly accessible.
   All actions are disabled: production-ready Drive storage
   and encryption are not implemented. A working unlock method is required;

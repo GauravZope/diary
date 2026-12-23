@@ -241,6 +241,18 @@ export class VaultSync {
     return this.head.envelope.passkeys.some(slot => slot.credentialId === credentialId);
   }
 
+  static async deleteDiary(drive) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const files = await drive.list();
+      if (!files.length) return;
+      for (const file of files) {
+        try { await drive.delete(file.id); } catch { /* checked by the next listing */ }
+      }
+    }
+    const remaining = (await drive.list()).length;
+    if (remaining) throw new VaultSyncError('uncertain', `${remaining} snapshot${remaining === 1 ? '' : 's'} could not be deleted. Try again.`);
+  }
+
   static async unlockWithPasskey(drive, authenticate) {
     const listed = await drive.list();
     if (!listed.length) throw new VaultSyncError('empty', 'No diary snapshots were found.');

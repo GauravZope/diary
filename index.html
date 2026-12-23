@@ -21,7 +21,7 @@
     button{display:block;width:100%;min-height:46px;border:1px solid #d9e6db;border-radius:10px;background:white;color:#27463a;font-weight:700;cursor:pointer;margin:8px 0}
     button:disabled{opacity:.55;cursor:not-allowed}.primary{background:#146a55;color:white;border-color:#146a55}
     .status{font-size:12px;line-height:1.6;margin:16px 0;padding:12px 14px;background:#eef5e5;color:#536d4c;border-radius:9px;overflow-wrap:anywhere}
-    .status.error{background:#fff4ef;color:#874d36}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}.links a{color:#236d53;font-size:12px}
+    .danger{color:#9b3b22;border-color:#e8c4b6}.danger:hover{background:#fff4ef}#delete-confirm{width:100%;padding:10px;border:1px solid #d9e6db;border-radius:9px;font:inherit}.status.error{background:#fff4ef;color:#874d36}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}.links a{color:#236d53;font-size:12px}
     .help{border-top:1px solid #e5eee6;margin-top:25px;padding-top:18px;color:#71877a;font-size:11px;line-height:1.7}
     textarea{width:100%;min-height:86px;padding:10px;border:1px solid #d9e6db;border-radius:9px;font:inherit;resize:vertical}
     .phrase{padding:12px;background:#fff;border:1px solid #d9e6db;border-radius:9px;overflow-wrap:anywhere;line-height:1.8}
@@ -75,6 +75,7 @@
         <label class="vault-label" for="unlock-phrase">24-word recovery phrase</label>
         <textarea id="unlock-phrase" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
         <button id="unlock-vault" type="button">Unlock with recovery phrase</button>
+        <button id="unlock-delete" type="button" class="danger">Lost your phrase? Delete this diary and start again</button>
       </section>
       <section id="vault-ready" hidden>
         <p>The test vault is unlocked. Personal details, investments, expenses and loans are saved encrypted; the dashboard and calculators use them.</p>
@@ -124,7 +125,22 @@
         <button id="change-phrase" type="button" class="primary">Replace recovery phrase</button>
       </div>
     </details>
+    <button id="security-delete" type="button" class="danger">Delete my diary…</button>
     <button id="close-security" type="button">Close</button>
+  </dialog>
+  <dialog id="delete-dialog" aria-labelledby="delete-title">
+    <h3 id="delete-title">Delete my diary</h3>
+    <p>This permanently deletes every encrypted diary snapshot from your Google Drive app folder: personal details, investments, expenses, loans, retirement plan and history. It cannot be undone, and Google cannot recover it.</p>
+    <ul>
+      <li>Encrypted backups you exported are separate files and are not deleted.</li>
+      <li>Passkeys saved on your devices stay in their password managers; remove them there. They can no longer unlock anything.</li>
+      <li>Google sign-in access remains until you remove the app in your Google Account’s third-party access settings.</li>
+    </ul>
+    <label class="vault-label" for="delete-confirm">Type DELETE to confirm</label>
+    <input id="delete-confirm" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <p id="delete-status" class="status error" role="alert" hidden></p>
+    <button id="delete-diary" type="button" class="danger">Permanently delete diary</button>
+    <button id="close-delete" type="button">Cancel</button>
   </dialog>
   <script type="module" src="app-entry.mjs"></script>
 </body>

@@ -51,6 +51,13 @@ const newPhraseDisplay = document.getElementById('new-phrase-display');
 const confirmNewPhrase = document.getElementById('confirm-new-phrase');
 const changePhraseButton = document.getElementById('change-phrase');
 const closeSecurity = document.getElementById('close-security');
+const unlockDelete = document.getElementById('unlock-delete');
+const securityDelete = document.getElementById('security-delete');
+const deleteDialog = document.getElementById('delete-dialog');
+const deleteConfirm = document.getElementById('delete-confirm');
+const deleteStatus = document.getElementById('delete-status');
+const deleteButton = document.getElementById('delete-diary');
+const closeDelete = document.getElementById('close-delete');
 const loginPage = document.querySelector('.page');
 let identity;
 let generation = 0;
@@ -100,6 +107,7 @@ function setBusy(busy) {
   restoreButton.disabled = busy || creationUncertain;
   exportButton.disabled = busy;
   openSecurity.disabled = busy;
+  unlockDelete.disabled = busy;
   unlockPasskey.disabled = busy || !passkeysAvailable();
   addPasskeyButton.disabled = busy || !passkeysAvailable();
 }
@@ -129,6 +137,7 @@ function unlocked(result, message) {
 
 function lockVault() {
   if (securityDialog.open) securityDialog.close();
+  if (deleteDialog.open && !saving) deleteDialog.close();
   if (vault) vault.lock();
   vault = null;
   delete window.financialDiary;
@@ -427,6 +436,51 @@ changePhraseButton.addEventListener('click', () => {
     confirmNewPhrase.value = '';
     newPhraseConfirmation.hidden = true;
   }, 'Recovery phrase changed. Only the new phrase unlocks the diary now; passkeys were removed. Export a new backup and destroy older ones.');
+});
+
+function openDeleteDialog() {
+  if (!drive || saving) return;
+  if (securityDialog.open) securityDialog.close();
+  deleteConfirm.value = '';
+  deleteStatus.hidden = true;
+  deleteDialog.showModal();
+  deleteConfirm.focus();
+}
+unlockDelete.addEventListener('click', openDeleteDialog);
+securityDelete.addEventListener('click', openDeleteDialog);
+closeDelete.addEventListener('click', () => deleteDialog.close());
+deleteDialog.addEventListener('cancel', event => { if (saving) event.preventDefault(); });
+
+deleteButton.addEventListener('click', async () => {
+  if (!drive || saving) return;
+  if (deleteConfirm.value.trim() !== 'DELETE') {
+    deleteStatus.textContent = 'Type DELETE in capital letters to confirm.';
+    deleteStatus.hidden = false;
+    return;
+  }
+  const current = generation;
+  saving = true;
+  setBusy(true);
+  [deleteButton, closeDelete, workspaceLock, workspaceExport, workspaceSecurity, reauthorize].forEach(control => { control.disabled = true; });
+  frame.inert = true;
+  try {
+    await VaultSync.deleteDiary(drive);
+    if (current !== generation) return;
+    saving = false;
+    deleteDialog.close();
+    lockVault();
+    creationUncertain = false;
+    stage('create');
+    showStatus('Your diary was deleted from Google Drive. Exported backups and device passkeys are not affected; remove them separately. You can create a new diary or restore a backup.');
+  } catch (error) {
+    deleteStatus.textContent = error.message || 'The diary could not be deleted. Try again.';
+    deleteStatus.hidden = false;
+  } finally {
+    saving = false;
+    setBusy(false);
+    [deleteButton, closeDelete, workspaceLock, workspaceExport, workspaceSecurity, reauthorize].forEach(control => { control.disabled = false; });
+    frame.inert = false;
+  }
 });
 
 lockButton.addEventListener('click', () => {

@@ -215,3 +215,17 @@ test('a device holding the old key cannot save after rotation', async () => {
   await assert.rejects(second.save({ expenses: ['stale device'] }), error => error.code === 'conflict');
   await assert.rejects(second.changeRecoveryPhrase(generateRecoveryPhrase()), error => error.code === 'conflict');
 });
+
+test('deleting the diary removes every snapshot generation', async () => {
+  const drive = new MemoryDrive(), phrase = generateRecoveryPhrase();
+  const diary = await VaultSync.create(drive, phrase, { expenses: ['x'] });
+  drive.failDelete = true;
+  await diary.changeRecoveryPhrase(generateRecoveryPhrase());
+  assert.equal(drive.files.size, 2);
+  await assert.rejects(VaultSync.deleteDiary(drive), error => error.code === 'uncertain');
+  drive.failDelete = false;
+  await VaultSync.deleteDiary(drive);
+  assert.equal(drive.files.size, 0);
+  await VaultSync.deleteDiary(drive);
+  await VaultSync.create(drive, phrase, { expenses: [] });
+});

@@ -66,7 +66,18 @@ records; it does not recreate the original Drive history. Backups are limited
 to 10 MiB, must be kept alongside access to
 their recovery phrase, and may remain accessible with older credentials.
 An interrupted restore can have an uncertain outcome; reconnect and check
-before trying again. Conflict resolution and deleting a vault are not supported.
+before trying again. Conflict resolution is not supported.
+
+### Deleting the diary
+
+**Delete my diary…** in the Security dialog, or **Lost your phrase? Delete this
+diary and start again** on the unlock screen, permanently deletes every
+snapshot (all key generations) from the Drive app folder after you type
+`DELETE`. The app re-lists Drive and reports an error if anything remains. The
+recovery phrase is not required, because anyone signed in to that Google
+account can already delete app-folder files. Exported backups, passkeys stored
+on devices and Google's sign-in consent are not removed; delete those
+separately (Google Account > Security > Third-party apps with account access).
 
 ### Passkeys
 
