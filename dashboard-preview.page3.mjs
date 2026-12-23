@@ -37,8 +37,8 @@ if(diary){
     if(sorted.length<=limit)return sorted;
     return [...sorted.slice(0,limit-1),{label:'Other',paise:sorted.slice(limit-1).reduce((sum,part)=>sum+part.paise,0)}];
   };
-  notice.textContent='Experimental test diary · Totals are estimates calculated from your saved entries. Use fictional data only.';
-  document.querySelector('.foot').textContent='Experimental test diary · Estimates only, not financial advice.';
+  notice.textContent='Totals are estimates calculated from your saved entries.';
+  document.querySelector('.foot').textContent='My Financial Diary · Estimates only, not financial advice.';
   document.querySelectorAll('.section-heading span')[0].textContent='From your saved entries';
   try {
     const records=diary.getRecords(),now=new Date();

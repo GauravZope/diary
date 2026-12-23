@@ -179,7 +179,7 @@ document.addEventListener('click',event=>{
     const logout=item('Sign out',()=>shell.signOut());
     const firstRule=rule(),lastRule=rule();
     actions.append(amounts,grant,unlock,securityItem,exportItem,reconnect,lock,firstRule,remove,lastRule,logout);
-    const note=document.createElement('p');note.className='account-note';note.textContent='Experimental test diary · use fictional data only.';
+    const note=document.createElement('p');note.className='account-note';note.textContent='Your entries are encrypted before they reach Google Drive.';
     card.replaceChildren(name,email,state,status,actions,note);
     const banner=document.createElement('div');banner.className='shell-lock-note';banner.setAttribute('role','status');
     const bannerText=document.createElement('span');

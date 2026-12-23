@@ -38,8 +38,8 @@ will be automatic.
   Google authorization, Drive operations, vault encryption and calculations.
   Google services remain external dependencies; choose a static host and a
   stable authorized HTTPS origin before implementation.
-- Work in progress: `index.html` offers experimental Google sign-in, Drive
-  access and recovery-phrase creation/unlocking for a test vault. The test
+- Work in progress: `index.html` offers Google sign-in, Drive
+  access and recovery-phrase creation/unlocking for the encrypted vault. The
   diary connects Expenses, Investments (except age-based PF/NPS), the
   Dashboard's monthly-expense total, and optional expense prefills in the
   retirement and inflation calculators. Other screens remain previews. An
@@ -318,7 +318,7 @@ editable inputs for current monthly expenses, assumed annual inflation and
 years. Show the selected number of years with the current year plus that
 number, and estimate the future monthly cost using annual compounding. The
 amount, comparison chart and expense control remain hidden until explicitly
-revealed. In the connected test diary, recorded expenses from the previous
+revealed. In the connected diary, recorded expenses from the previous
 full month can optionally populate an editable starting amount; standalone
 preview values remain illustrative.
 State the fixed-rate and constant-spending assumptions, and do not present

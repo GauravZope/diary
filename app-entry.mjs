@@ -334,7 +334,7 @@ function configure() {
     }
     identity = new GoogleIdentity(googleClientId, window.google);
     signIn.disabled = false;
-    showLogin('Ready to sign in. This is an experimental test diary; use fictional data only.');
+    showLogin('Ready to sign in.');
   };
   script.onerror = () => showLogin('Google Identity Services could not be loaded. Check your connection and try again.', true);
   document.head.append(script);
@@ -392,11 +392,11 @@ createButton.addEventListener('click', async () => {
   try {
     const result = await VaultSync.create(drive, generatedPhrase, { personal: {}, investments: [], loans: [], expenses: [] });
     if (current !== generation) { result.lock(); return; }
-    unlocked(result, 'Encrypted test vault created and unlocked. Add a passkey from Security for faster unlocking.');
+    unlocked(result, 'Encrypted diary created and unlocked. Add a passkey from Security for faster unlocking.');
   } catch (error) {
     if (current !== generation) return;
     if (error.code === 'uncertain') creationUncertain = true;
-    showStatus(error.message || 'Could not create the test vault.', true);
+    showStatus(error.message || 'Could not create the diary.', true);
   } finally { setBusy(false); }
 });
 
@@ -408,7 +408,7 @@ unlockButton.addEventListener('click', async () => {
     if (current !== generation) { result.lock(); return; }
     unlocked(result, !result.passkeyCount() && passkeysAvailable() ? 'Diary unlocked. Next time, skip the phrase: add a passkey (fingerprint, face or device PIN) from Security in the account menu.' : 'Diary unlocked.');
   } catch (error) {
-    if (current === generation) showStatus(error.message || 'Could not unlock the test vault.', true);
+    if (current === generation) showStatus(error.message || 'Could not unlock the diary.', true);
   } finally { setBusy(false); }
 });
 

@@ -4,9 +4,9 @@ if (window.parent !== window) try {
 } catch (error) { if (error.name !== 'SecurityError') throw error; }
 if (diary) {
   const notice = document.querySelector('main > .notice');
-  notice.replaceChildren('Experimental test diary. Personal details are encrypted and saved to Drive when you choose Done in any section; payment cards are not stored. Use fictional information only. Copying places data on your device’s clipboard. ', notice.querySelector('.copy-styles'));
-  document.querySelector('.preview-tag').textContent = '✦ Test diary';
-  document.querySelector('.foot').textContent = 'Experimental test diary · Saved details are encrypted in your Drive application-data folder.';
+  notice.replaceChildren('Personal details are encrypted and saved to Drive when you choose Done in any section; payment cards are not stored. Copying places data on your device’s clipboard. ', notice.querySelector('.copy-styles'));
+  document.querySelector('.preview-tag').textContent = '✦ Your diary';
+  document.querySelector('.foot').textContent = 'My Financial Diary · Saved details are encrypted in your Drive application-data folder.';
   document.getElementById('cards').hidden = true;
   document.querySelector('a[href="#cards"]').hidden = true;
 }

@@ -3,8 +3,8 @@ Finance diary app
 
 ## Current status
 
-The app is feature-complete as an experimental test diary. After Google
-sign-in and Drive permission, the home page can create or unlock an encrypted
+The app is feature-complete. After Google
+sign-in (with Drive permission), the home page can create or unlock an encrypted
 vault with a generated 24-word recovery phrase or, once added, a passkey. The
 diary saves personal details (except payment cards), investments, expenses and
 loans. The dashboard shows estimated investment, loan, EMI and current-month
@@ -26,7 +26,7 @@ vault. It detects conflicting or incomplete histories and refuses unconfirmed
 writes, but does not resolve conflicts or protect against an undetectably stale
 or rolled-back Drive listing. It is not ready for real data.
 
-## Google sign-in and experimental test vault
+## Google sign-in and encrypted vault
 
 These settings are configured in your own Google Cloud project; you do not need
 to share them in chat.
@@ -153,8 +153,8 @@ lock status:
   appear once unlocked; **Reconnect Drive** once Drive access is granted.
 - **Delete my diary…** and **Sign out** are also here.
 
-The app requests `drive.appdata`. You can create an encrypted test vault,
-confirm its generated phrase, and save fictional expenses. Keep the phrase
+The app requests `drive.appdata`. You can create an encrypted diary,
+confirm its generated phrase, and save your entries. Keep the phrase
 securely: Google cannot recover it. You can export an encrypted backup after
 confirming the phrase and restore it only when the target Drive has no diary
 snapshots. Restore creates a new root snapshot with the latest verified

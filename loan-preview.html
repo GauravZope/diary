@@ -27,7 +27,7 @@
     <main>
       <header class="topbar"><div class="crumb">Your space &nbsp;/&nbsp; <b>Loans</b></div><div class="profile"><span class="avatar">Y</span><span class="profile-label">Your profile</span></div></header>
       <div class="intro"><div><div class="eyebrow">YOUR BORROWING OVERVIEW</div><h1>A clearer path forward.</h1><p class="sub">Understand what you owe and explore the road ahead.</p></div><button class="btn" type="button" id="privacy" aria-pressed="false">◉ &nbsp; Show amounts</button></div>
-      <div class="notice"><strong>Interactive design preview.</strong> Use fictional figures only. Changes last until refresh; no data is saved or paid. Past and future EMIs use simplified assumptions and may differ from your lender’s records.</div>
+      <div class="notice"><strong>Interactive design preview.</strong> Changes last until refresh; no data is saved or paid. Past and future EMIs use simplified assumptions and may differ from your lender’s records.</div>
       <div class="top-grid">
         <section class="card hero"><div class="label">Total outstanding principal</div><div class="amount sensitive" id="total-outstanding">₹ ••••••</div><div class="muted" id="outstanding-scope">Across your sample loans</div><div class="progress" aria-hidden="true"><span id="paid-bar" style="width:0"></span></div><div class="progress-meta"><span id="paid-label">Principal paid · hidden</span><span id="total-label">Disbursed · hidden</span></div></section>
         <section class="card"><div class="label">Total monthly EMI</div><div class="amount sensitive" id="total-emi">₹ ••••••</div><div class="muted">Combined scheduled payments</div></section>
@@ -51,7 +51,7 @@
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <dialog id="loan-dialog" aria-labelledby="form-title"><div class="dialog-head"><h2 id="form-title">Add loan</h2><button class="close" id="close-dialog" type="button" aria-label="Close loan form">×</button></div><form class="dialog-body" id="loan-form">
-    <div class="notice">Preview only: use fictional details. Changes remain only until refresh. Rates and EMIs entered now apply to future estimates, not previously calculated history.</div>
+    <div class="notice">Preview only: changes remain only until refresh. Rates and EMIs entered now apply to future estimates, not previously calculated history.</div>
     <div class="form-grid">
       <div><label for="account">Loan account number</label><input id="account" required autocomplete="off"></div><div><label for="nickname">Account nickname</label><input id="nickname" required></div>
       <div><label for="type">Loan type</label><select id="type" required><option value="">Select loan type</option><option>Home loan</option><option>Home loan — under construction</option><option>Car loan</option><option>Personal loan</option><option>Education loan</option><option>Other</option></select></div>
@@ -66,7 +66,7 @@
     </div><p class="form-error" id="form-error" role="alert"></p><div class="form-actions"><button class="btn" id="cancel" type="button">Cancel</button><button class="btn primary" type="submit">Apply to preview</button></div><div class="toast" id="form-toast" role="status" aria-live="polite"></div>
   </form></dialog>
   <dialog id="disbursement-dialog" aria-labelledby="disbursement-title"><div class="dialog-head"><h2 id="disbursement-title">Add a disbursement</h2><button class="close" id="close-disbursement" type="button" aria-label="Close disbursement form">×</button></div><form class="dialog-body" id="disbursement-form">
-    <div class="notice">Fictional preview only. Adds to principal using simplified monthly interest; partial-month interest and lender-specific rules are not modelled.</div>
+    <div class="notice">Adds to principal using simplified monthly interest; partial-month interest and lender-specific rules are not modelled.</div>
     <div class="form-grid"><div><label for="disbursement-date">Disbursement date</label><input id="disbursement-date" type="date" required></div><div><label for="disbursement-amount">Amount (₹)</label><input id="disbursement-amount" type="number" min="0.01" step="0.01" required></div></div>
     <p class="help">The date must be on or after the selected loan’s current snapshot and no later than today.</p><p class="form-error" id="disbursement-error" role="alert"></p><div class="form-actions"><button class="btn" id="cancel-disbursement" type="button">Cancel</button><button class="btn primary" type="submit">Add to preview</button></div><div class="toast" id="disbursement-toast" role="status" aria-live="polite"></div>
   </form></dialog>

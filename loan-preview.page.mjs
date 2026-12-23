@@ -22,12 +22,12 @@ if(!Array.isArray(loans))throw new Error('The saved loan records are invalid.');
 let visible = false, mode = 'once', editingIndex = null, savingLoans = false;
 if(diary){
   document.getElementById('outstanding-scope').textContent='Across your saved loans';
-  document.querySelector('main > .notice').textContent='Experimental test diary. Loans are encrypted and saved to Drive; use fictional data only. Past and future EMIs use simplified assumptions and may differ from your lender’s records.';
-  document.querySelector('#loan-dialog .notice').textContent='Saved to your encrypted test diary. Rates and EMIs entered now apply to future estimates, not previously calculated history.';
-  document.querySelector('#disbursement-dialog .notice').textContent='Saved to your encrypted test diary. Adds to principal using simplified monthly interest; lender-specific rules are not modelled.';
+  document.querySelector('main > .notice').textContent='Loans are encrypted and saved to your Drive. Past and future EMIs use simplified assumptions and may differ from your lender’s records.';
+  document.querySelector('#loan-dialog .notice').textContent='Saved to your encrypted diary. Rates and EMIs entered now apply to future estimates, not previously calculated history.';
+  document.querySelector('#disbursement-dialog .notice').textContent='Saved to your encrypted diary. Adds to principal using simplified monthly interest; lender-specific rules are not modelled.';
   document.querySelector('#loan-form button[type=submit]').textContent='Save loan';
   document.querySelector('#disbursement-form button[type=submit]').textContent='Save disbursement';
-  document.querySelector('.foot').firstChild.textContent='Experimental test diary · Estimates are not financial advice. Monthly reducing-balance approach: ';
+  document.querySelector('.foot').firstChild.textContent='My Financial Diary · Estimates are not financial advice. Monthly reducing-balance approach: ';
 }
 async function persist(next, form, errorElement) {
   if(!diary){loans.splice(0,loans.length,...next);return true;}

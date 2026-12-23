@@ -46,14 +46,13 @@
       <span class="tag">MY FINANCIAL DIARY</span>
       <h2>Welcome to your diary.</h2>
       <p class="sub">Sign in with Google once (this also grants access to the diary's private Drive folder), then unlock with your fingerprint, face, device PIN or recovery phrase.</p>
-      <p class="notice"><strong>Experimental.</strong> Encryption, passkeys and backup have not been independently security-reviewed, and multi-device conflicts are blocked rather than merged. Use fictional data only.</p>
       <button id="sign-in" class="primary" type="button" disabled>Sign in with Google</button>
       <p id="login-status" class="status" role="status" aria-live="polite">Checking configuration…</p>
       <div class="links"><a href="dashboard-preview.html">View dashboard preview</a></div>
-      <p class="help">The test vault is stored in your own Drive application-data folder, which is not a backup. Export an encrypted backup and keep its recovery phrase separately.</p>
+      <p class="help">Your encrypted diary is stored in your own Drive application-data folder, which is not a backup. Export an encrypted backup and keep its recovery phrase separately.</p>
     </div></main>
   </div>
-  <section id="workspace" hidden aria-label="Test diary">
+  <section id="workspace" hidden aria-label="Your diary">
     <iframe id="diary-frame" class="workspace-frame" title="My Financial Diary"></iframe>
   </section>
   <dialog id="access-dialog" aria-labelledby="access-title">
@@ -65,14 +64,14 @@
       <li id="step-unlock"><div class="step-head"><strong>2. Unlock with a passkey or recovery phrase</strong><span id="unlock-state" class="step-state"></span></div>
         <p id="unlock-waiting" class="help">Grant Drive access first so the app can find your encrypted diary.</p>
         <section id="create-section" hidden aria-labelledby="create-title">
-          <h3 id="create-title">Create a test vault</h3>
+          <h3 id="create-title">Create your diary</h3>
           <p>Save the generated 24-word phrase somewhere safe. Google cannot recover it for you. After creating the vault you can add a passkey for faster unlocking on supported devices.</p>
           <button id="generate" type="button">Generate recovery phrase</button>
           <div id="confirmation" hidden>
             <p class="phrase" id="phrase" aria-label="Recovery phrase"></p>
             <label class="vault-label" for="confirm-phrase">Re-enter the complete phrase to confirm</label>
             <textarea id="confirm-phrase" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
-            <button id="create-vault" type="button" class="primary">Create encrypted test vault</button>
+            <button id="create-vault" type="button" class="primary">Create encrypted diary</button>
           </div>
           <details>
             <summary>Restore an encrypted backup instead</summary>
@@ -85,7 +84,7 @@
           </details>
         </section>
         <section id="unlock-section" hidden aria-labelledby="unlock-title">
-          <h3 id="unlock-title">Unlock your test vault</h3>
+          <h3 id="unlock-title">Unlock your diary</h3>
           <button id="unlock-passkey" type="button" class="primary">Unlock with passkey (fingerprint, face or PIN)</button>
           <p>Or use your recovery phrase:</p>
           <label class="vault-label" for="unlock-phrase">24-word recovery phrase</label>

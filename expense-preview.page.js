@@ -17,10 +17,10 @@ const expenses = diary ? diary.getRecords().expenses : [
 ];
 if (!Array.isArray(expenses)) throw new Error('The saved expense records are invalid.');
 if (diary) {
-  document.querySelector('main > .notice').textContent='Experimental test diary. Expenses are encrypted and saved to Drive; use fictional data only.';
-  document.querySelector('#expense-form > .notice').textContent='Changes are saved to the encrypted test vault when you choose Save.';
+  document.querySelector('main > .notice').textContent='Expenses are encrypted and saved to your Drive.';
+  document.querySelector('#expense-form > .notice').textContent='Changes are saved to your encrypted diary when you choose Save.';
   document.querySelector('#expense-form button[type=submit]').textContent='Save expense';
-  document.querySelector('.foot').textContent='Experimental test diary · Use fictional data only.';
+  document.querySelector('.foot').textContent='My Financial Diary · Saved entries are encrypted in your Drive.';
 }
 let visible=false, editingIndex=null, toastTimer, savingExpense=false;
 window.addEventListener('beforeunload',event=>{if(savingExpense){event.preventDefault();event.returnValue='';}});

@@ -7,7 +7,7 @@
   const button = document.getElementById('use-last-expenses');
   const status = document.getElementById('expense-prefill-status');
   const input = document.getElementById('expense');
-  document.querySelector('.notice').textContent = 'Experimental diary: calculator assumptions are not saved. You can optionally use last month’s recorded expenses. Estimates are not financial advice.';
+  document.querySelector('.notice').textContent = 'Calculator assumptions are not saved. You can optionally use last month’s recorded expenses. Estimates are not financial advice.';
   document.getElementById('expense-help').textContent = 'The starting amount is illustrative until you choose recorded expenses or enter your own. The input is editable and accepts whole rupees.';
   button.hidden = false;
   button.addEventListener('click', () => {

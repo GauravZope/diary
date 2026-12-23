@@ -33,7 +33,7 @@ import { projectInvestment } from './investment-math.mjs';
   ].map(item=>({...item,updated:snapshot}));
   if(!Array.isArray(examples))throw new Error('The saved investment records are invalid.');
   if(diary){
-    document.querySelector('main > .notice').textContent='Experimental test diary. Investments are encrypted and saved to Drive; use fictional data only. PF and NPS use the date of birth saved in Personal details.';
+    document.querySelector('main > .notice').textContent='Investments are encrypted and saved to your Drive. PF and NPS use the date of birth saved in Personal details.';
     document.querySelector('#investment-form button[type=submit]').textContent='Save investment';
     $('age-help').textContent='Calculated from the date of birth saved in Personal details.';
   }

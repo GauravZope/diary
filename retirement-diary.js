@@ -9,7 +9,7 @@
   const status = document.getElementById('plan-status');
   const formatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
   section.hidden = false;
-  document.querySelector('.notice').textContent = 'Experimental diary: use fictional data only. A saved plan is stored encrypted in your diary and used for dashboard progress. Estimates are not financial advice.';
+  document.querySelector('.notice').textContent = 'A saved plan is stored encrypted in your diary and used for dashboard progress. Estimates are not financial advice.';
   const saved = diary.getRecords().retirement;
   if (saved?.inputs) {
     for (const [id, value] of Object.entries(saved.inputs)) {
