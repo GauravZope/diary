@@ -4508,7 +4508,8 @@ var day = (value) => value === null || Number.isSafeInteger(value) && value >= 1
 var paise = (value) => value === null || Number.isSafeInteger(value) && value >= 0 && value <= 1e13;
 var CARD_NETWORKS = Object.freeze(["Visa", "Mastercard", "RuPay", "American Express", "Diners Club", "Discover", "JCB", "Other"]);
 var SUMMARY_FIELDS = ["kind", "bank", "variant", "network", "last4", "billingDay", "dueDay", "annualFeePaise"];
-var SECRET_FIELDS = ["cardholder", "number", "expiry", "creditLimitPaise", "notes"];
+var SECRET_FIELDS = ["cardholder", "number", "expiry", "creditLimitPaise", "notes", "cvv"];
+var LEGACY_SECRET_LENGTH = SECRET_FIELDS.length - 1;
 function summaryOk(summary) {
   return exact(summary, SUMMARY_FIELDS) && (summary.kind === "credit" || summary.kind === "debit") && optionalText(summary.bank, 60) && summary.bank.trim() !== "" && optionalText(summary.variant, 40) && CARD_NETWORKS.includes(summary.network) && /^\d{4}$/.test(summary.last4) && day(summary.billingDay) && day(summary.dueDay) && paise(summary.annualFeePaise);
 }
@@ -4576,8 +4577,8 @@ var rupeesToPaise = (value, label) => {
 };
 function normalizeCard(input, previous = null, now = /* @__PURE__ */ new Date()) {
   if (!input || typeof input !== "object") throw new CardVaultError("input", "Card details are required.");
-  for (const forbidden of ["cvv", "cvc", "pin", "otp"]) {
-    if (Object.hasOwn(input, forbidden)) throw new CardVaultError("input", "CVV, PIN and OTP are never stored.");
+  for (const forbidden of ["pin", "otp"]) {
+    if (Object.hasOwn(input, forbidden)) throw new CardVaultError("input", "ATM PIN and OTP are never stored.");
   }
   const kind = input.kind === "debit" ? "debit" : input.kind === "credit" ? "credit" : null;
   if (!kind) throw new CardVaultError("input", "Choose credit or debit card.");
@@ -4591,6 +4592,10 @@ function normalizeCard(input, previous = null, now = /* @__PURE__ */ new Date())
   const year = 2e3 + Number(match[2]);
   if (year > now.getFullYear() + 25) throw new CardVaultError("input", "The expiry year is too far in the future.");
   const network = CARD_NETWORKS.includes(input.network) ? input.network : detectNetwork(number) || "Other";
+  let cvv = typeof input.cvv === "string" ? input.cvv.trim() : "";
+  if (!cvv && previous && !input.clearCvv) cvv = previous.secret.cvv || "";
+  const cvvLength = network === "American Express" ? 4 : 3;
+  if (cvv && !new RegExp(`^\\d{${cvvLength}}$`).test(cvv)) throw new CardVaultError("input", `Enter the ${cvvLength}-digit CVV, or leave it blank.`);
   const summary = {
     kind,
     bank: text(input.bank, 60, "Bank name", true),
@@ -4606,7 +4611,8 @@ function normalizeCard(input, previous = null, now = /* @__PURE__ */ new Date())
     number,
     expiry: expiryValue,
     creditLimitPaise: kind === "credit" ? rupeesToPaise(input.creditLimit, "Credit limit") : null,
-    notes: typeof input.notes === "string" ? input.notes.trim().slice(0, 500) : ""
+    notes: typeof input.notes === "string" ? input.notes.trim().slice(0, 500) : "",
+    cvv
   };
   return { summary, secret };
 }
@@ -4733,8 +4739,10 @@ async function openPayload(vault, keys, card) {
   const bytes = await decrypt2(keys.dek, card.payload, summaryAad(vault.keyId, card.id, card.summary));
   try {
     const values = JSON.parse(decoder2.decode(bytes));
-    if (!Array.isArray(values) || values.length !== SECRET_FIELDS.length) throw new CardVaultError("invalid", "Invalid card payload.");
-    return Object.fromEntries(SECRET_FIELDS.map((name, index) => [name, values[index]]));
+    if (!Array.isArray(values) || values.length !== SECRET_FIELDS.length && values.length !== LEGACY_SECRET_LENGTH) throw new CardVaultError("invalid", "Invalid card payload.");
+    const secret = Object.fromEntries(SECRET_FIELDS.map((name, index) => [name, values[index]]));
+    if (typeof secret.cvv !== "string") secret.cvv = "";
+    return secret;
   } finally {
     bytes.fill(0);
   }

@@ -312,7 +312,7 @@
     const value = name => form.elements[name].value;
     const input = {
       kind: form.querySelector('input[name=kind]:checked').value, bank: value('bank'), variant: value('variant'),
-      cardholder: value('cardholder'), number: value('number'), network: value('network') || undefined, expiry: value('expiry'), cvv: value('cvv'), clearCvv: form.elements.clearCvv.checked,
+      cardholder: value('cardholder'), number: value('number'), network: value('network') || undefined, expiry: value('expiry'), cvv: value('cvv'), clearCvv: Boolean(editing) && !value('cvv'),
       creditLimit: value('creditLimit'), billingDay: value('billingDay'), dueDay: value('dueDay'), annualFee: value('annualFee'), notes: value('notes')
     };
     if (editing) await api.updateCard(editing, input);
@@ -326,11 +326,9 @@
     editing = card?.id || null;
     cardWired.open();
     $('vault-card-title').textContent = card ? `Edit card ending ${card.last4}` : 'Add card';
-    $('vc-number-hint').textContent = card ? 'Leave blank to keep the saved number.' : '12–19 digits, checked before saving.';
-    $('vc-cvv').value = '';
-    $('vc-clear-cvv').checked = false;
-    $('vc-clear-cvv-row').hidden = !secret?.cvv;
-    $('vc-cvv-hint').textContent = secret?.cvv ? 'Leave blank to keep the saved CVV.' : '3 digits (4 for American Express).';
+    $('vc-number').value = secret?.number ? groups(secret.number) : '';
+    $('vc-cvv').value = secret?.cvv || '';
+    $('vc-cvv-hint').textContent = card ? '3 digits (4 for American Express). Clear the field to remove the saved CVV.' : '3 digits (4 for American Express).';
     if (card) {
       cardForm.querySelector(`input[name=kind][value=${card.kind}]`).checked = true;
       const set = (name, text) => { cardForm.elements[name].value = text ?? ''; };
