@@ -6,8 +6,8 @@ Finance diary app
 The app is feature-complete. After Google
 sign-in (with Drive permission), the home page can create or unlock an encrypted
 vault with a generated 24-word recovery phrase or, once added, a passkey. The
-diary saves personal details (except payment cards), investments, expenses and
-loans. The dashboard shows estimated investment, loan, EMI and current-month
+diary saves personal details, investments, expenses and loans. Credit and debit
+cards go in a separately locked **Financial Vault** on Bank & cards (see below). The dashboard shows estimated investment, loan, EMI and current-month
 expense totals, a partial net worth (saved investments minus loans) and
 allocation/expense breakdowns. PF and NPS use the saved date of birth, and the
 retirement and inflation calculators can use last month's expenses.
@@ -105,8 +105,9 @@ console reports one blocked inline script per page; this is expected.
 
 `netlify.toml` sends these headers on every response:
 
-- `Content-Security-Policy`: scripts only from this site and Google Identity
-  Services (plus WebAssembly compilation for OCR), network calls only to this
+- `Content-Security-Policy`: scripts only from the files listed for this site
+  (not `'self'`, so scripts Netlify may inject under `/.netlify/` are blocked)
+  and Google Identity Services (plus WebAssembly compilation for OCR), network calls only to this
   site, Google's APIs and the two public lookup services below, no plugins, `<base>` changes or form submissions, and
   `frame-ancestors 'self'` so only the app itself can embed its screens.
 - `X-Frame-Options: SAMEORIGIN`, `Cross-Origin-Opener-Policy:
@@ -120,7 +121,9 @@ Every page also repeats the policy in a `<meta http-equiv>` tag, and
 it, so the protections remain if the page is served without the headers (for
 example locally). Pages contain no inline scripts; page code lives in
 `*.page.js` / `*.page.mjs` files, so keep new code in separate files, copy the
-policy tag into any new page and keep it in sync with `netlify.toml`. External
+policy tag into any new page and keep it in sync with `netlify.toml`. A new
+root `.js`/`.mjs` file, or a different site domain, must be added to the
+header's `script-src`; `csp-scripts.test.mjs` fails until it is. External
 reference links open in a new tab.
 
 ### PIN code and IFSC lookups
@@ -192,7 +195,9 @@ separately (Google Account > Security > Third-party apps with account access).
 ### Passkeys
 
 After unlocking, open **Security & passkeys…** in the account menu and choose
-**Add a passkey on this device**. Passkeys use the
+**Add a passkey on this device**. Being unlocked is not enough: first enter
+the current recovery phrase at the top of the dialog, or leave it blank to
+confirm with a passkey you already have. Passkeys use the
 WebAuthn PRF extension to wrap the vault key, so they need a browser and
 authenticator that support PRF (recent Chrome, Edge or Safari with a
 platform or synced passkey); otherwise the app says so and you keep using the
@@ -218,11 +223,37 @@ the old phrase stop working even if deleting old snapshots is interrupted
   passkey would require using that passkey. Add a passkey again afterwards on
   devices you trust.
 - **Change recovery phrase** generates a new phrase that must be re-entered to
-  confirm. All passkeys are also removed. If the result is reported as
+  confirm, plus the current phrase or an existing passkey to prove it is you.
+  All passkeys are also removed. If the result is reported as
   uncertain, keep both the old and new phrases until you can unlock again.
 - Other open devices must unlock again; saving from them is refused.
 - Encrypted backups exported earlier still open with the phrase they were made
   with. Destroy them or export a new backup.
+
+### Financial Vault (cards)
+
+**Bank & cards > Financial Vault** stores credit and debit cards (bank,
+variant, network, cardholder, number, expiry, credit limit, billing and due
+day, annual fee, notes) behind its own master password (Argon2id, at least 12
+characters) with a separate AES-256-GCM key. CVV, ATM PIN and OTP cannot be
+stored. Cards show only the last four digits; revealing or editing asks for
+the password or fingerprint again and hides after 15 seconds. The vault locks
+after 2 minutes of inactivity and when the diary locks, you sign out or close
+the page. A forgotten master password can be reset with the diary's 24-word
+recovery phrase. **Set up fingerprint unlock** reuses the diary's passkeys;
+changing or resetting the master password removes it, so add it again.
+Deleting a card asks for the password or fingerprint; setting up fingerprint
+unlock and changing the diary recovery phrase always ask for the vault master
+password. Design, threat model, tests and limitations:
+[`docs/financial-vault-security.md`](docs/financial-vault-security.md). It has
+not been independently reviewed and is not PCI DSS compliant or RBI certified;
+use dummy cards.
+
+### Dependency checks
+
+`npm run audit` runs `npm audit`. GitHub Actions (`.github/workflows/ci.yml`)
+runs the audit, `npm test` and a check that `assets/*.js` bundles match their
+source on every push, pull request and weekly; Dependabot proposes updates.
 
 ### Document scanning (OCR)
 

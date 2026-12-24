@@ -4,6 +4,10 @@ import { validEnvelope } from './drive-snapshots.mjs';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const backupFormat = 'my-financial-diary-encrypted-backup';
 const backupLimit = 5000;
+const identityTicketLifetime = 2 * 60 * 1000;
+// Proof that the person at an unlocked diary knows the phrase or holds a passkey.
+// Tickets are opaque, single use, short lived and bound to one vault and key generation.
+const identityTickets = new WeakMap();
 
 export class VaultSyncError extends Error {
   constructor(code, message, options) {
@@ -286,26 +290,77 @@ export class VaultSync {
     return vault;
   }
 
-  async addPasskey(credentialId, prfSalt, prfOutput) {
+  // Needs the current recovery phrase ({ phrase }) or an already registered passkey
+  // ({ authenticate }); being unlocked is not enough to add or replace a way in.
+  async confirmIdentity({ phrase, authenticate } = {}) {
     if (!this.key) throw new VaultSyncError('locked', 'The diary is locked.');
+    const envelope = this.head.envelope;
+    if (typeof phrase === 'string' && phrase.trim()) {
+      await verifyRecovery(envelope, phrase);
+    } else if (typeof authenticate === 'function') {
+      const slots = envelope.passkeys.map(slot => ({ credentialId: slot.credentialId, prfSalt: slot.prfSalt }));
+      if (!slots.length) throw new VaultSyncError('no-passkey', 'No passkey is registered yet. Enter your current recovery phrase.');
+      const result = await authenticate(slots);
+      try {
+        const key = await unlockWithPasskey(envelope, result.credentialId, result.output);
+        await readVault(envelope, key);
+      } catch (error) {
+        throw new VaultSyncError('unreadable', 'This passkey could not confirm it is you.', { cause: error });
+      } finally {
+        result?.output?.fill?.(0);
+      }
+    } else {
+      throw new VaultSyncError('reauth', 'Confirm it is you with your current recovery phrase or a passkey.');
+    }
+    const ticket = Object.freeze({});
+    identityTickets.set(ticket, { vault: this, generation: this.generation, expires: Date.now() + identityTicketLifetime });
+    return ticket;
+  }
+
+  consumeIdentity(ticket) {
+    const entry = ticket && typeof ticket === 'object' ? identityTickets.get(ticket) : null;
+    if (entry) identityTickets.delete(ticket);
+    if (!entry || entry.vault !== this || entry.generation !== this.generation || Date.now() > entry.expires) {
+      throw new VaultSyncError('reauth', 'Confirm it is you with your current recovery phrase or a passkey.');
+    }
+  }
+
+  async addPasskey(credentialId, prfSalt, prfOutput, identity) {
+    if (!this.key) throw new VaultSyncError('locked', 'The diary is locked.');
+    this.consumeIdentity(identity);
     const key = this.key;
     return this.commit(this.head.document.records, envelope => addPasskey(envelope, key, credentialId, prfSalt, prfOutput));
   }
 
-  async removePasskeys(phrase) {
+  async removePasskeys(phrase, transform) {
     if (!this.key) throw new VaultSyncError('locked', 'The diary is locked.');
     await verifyRecovery(this.head.envelope, phrase);
-    return this.rotate(phrase);
+    return this.rotate(phrase, transform);
   }
 
-  async changeRecoveryPhrase(newPhrase) {
-    return this.rotate(newPhrase);
+  async changeRecoveryPhrase(newPhrase, transform, identity) {
+    if (!this.key) throw new VaultSyncError('locked', 'The diary is locked.');
+    this.consumeIdentity(identity);
+    return this.rotate(newPhrase, transform);
+  }
+
+  async verifyPhrase(phrase) {
+    if (!this.key) throw new VaultSyncError('locked', 'The diary is locked.');
+    await verifyRecovery(this.head.envelope, phrase);
+    return true;
+  }
+
+  passkeyCredentials() {
+    if (!this.key) throw new VaultSyncError('locked', 'The diary is locked.');
+    return this.head.envelope.passkeys.map(slot => slot.credentialId);
   }
 
   // Re-encrypts the latest records under a new vault key as a new root snapshot,
   // then deletes every older-generation snapshot. Unlocking only reads the newest
   // generation, so earlier phrases and passkeys stop working even before cleanup ends.
-  async rotate(phrase) {
+  // `transform` may rewrite the records (for example the financial vault's key slots)
+  // in the same atomic snapshot.
+  async rotate(phrase, transform = records => records) {
     if (!this.key) throw new VaultSyncError('locked', 'The diary is locked.');
     if (this.busy) throw new VaultSyncError('busy', 'A diary operation is already in progress.');
     if (this.reconcileRequired) throw new VaultSyncError('uncertain', 'Reconnect and check the diary before changing keys.');
@@ -320,7 +375,7 @@ export class VaultSync {
         throw new VaultSyncError('conflict', 'The diary changed on another device; unlock again before changing keys.');
       }
       const next = this.generation + 1;
-      const document = { schema: 1, id: crypto.randomUUID(), parentId: null, generation: next, rotatedFrom: previous.document.id, records: recordsCopy(previous.document.records) };
+      const document = { schema: 1, id: crypto.randomUUID(), parentId: null, generation: next, rotatedFrom: previous.document.id, records: recordsCopy(await transform(recordsCopy(previous.document.records))) };
       const { envelope, vaultKey } = await createVault(document, phrase);
       if (!this.key) throw new VaultSyncError('locked', 'The diary was locked before changing keys.');
       this.reconcileRequired = true;

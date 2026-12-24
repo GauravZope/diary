@@ -3,11 +3,9 @@ if (window.parent !== window) try {
   if (window.parent.location.origin === location.origin) diary = window.parent.financialDiary || null;
 } catch (error) { if (error.name !== 'SecurityError') throw error; }
 if (diary) {
-  document.querySelector('main > .notice').textContent = `Details on this page are encrypted and saved to Drive when you choose Done in any section${document.getElementById('cards') ? '; payment cards are not stored' : ''}. Copying places data on your device’s clipboard.`;
+  document.querySelector('main > .notice').textContent = `Details on this page are encrypted and saved to Drive when you choose Done in any section${document.getElementById('card-vault') ? '; cards live in the separately locked Financial Vault' : ''}. Copying places data on your device’s clipboard.`;
   document.querySelector('.preview-tag').textContent = '✦ Your diary';
   document.querySelector('.foot').textContent = 'My Financial Diary · Saved details are encrypted in your Drive application-data folder.';
-  document.getElementById('cards')?.remove();
-  document.querySelector('a[href="#cards"]')?.remove();
 }
 let savingPersonal = false;
 window.addEventListener('beforeunload', event => { if (savingPersonal) { event.preventDefault(); event.returnValue = ''; } });
@@ -82,7 +80,7 @@ document.querySelectorAll('.section').forEach(section => {
   actions.append(button);
   if (section.dataset.ocr) {
     const scan = document.createElement('button');
-    const label = { aadhaar: 'Aadhaar', bank: 'cheque or bank statement', card: 'payment card' }[section.dataset.ocr];
+    const label = { aadhaar: 'Aadhaar', bank: 'cheque or bank statement' }[section.dataset.ocr];
     scan.type = 'button';
     scan.className = 'scan-section';
     scan.textContent = '▤ Scan';
@@ -167,12 +165,6 @@ function updateSpouse() { if (marital) document.getElementById('spouse-field').h
 marital?.addEventListener('change', updateSpouse);
 updateSpouse();
 
-document.getElementById('cards')?.addEventListener('change', event => {
-  if (event.target.name !== 'category') return;
-  const card = event.target.closest('.nested');
-  card.querySelector('.credit-only').hidden = event.target.value !== 'Credit';
-  card.querySelector('.debit-only').hidden = event.target.value !== 'Debit';
-});
 
 function monthIndex(value) {
   const match = /^(0[1-9]|1[0-2])\/(\d{4})$/.exec(value.trim());
@@ -226,7 +218,7 @@ function controlKey(control) {
 }
 function personalControls() {
   return [...document.querySelectorAll('.sections input, .sections select')].filter(control =>
-    !control.closest('#cards, .employment-entry, .address-entry') &&
+    !control.closest('#card-vault, .employment-entry, .address-entry') &&
     !control.matches('[data-calculated], [data-never-edit], input[type=radio]') && controlKey(control));
 }
 const readControl = control => control.type === 'checkbox' ? control.checked : control.value;

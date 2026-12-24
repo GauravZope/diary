@@ -5,6 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src 'self' https://www.googleapis.com https://openidconnect.googleapis.com https://accounts.google.com/gsi/ https://api.postalpincode.in https://ifsc.razorpay.com; frame-src 'self' https://accounts.google.com/gsi/; img-src 'self' data: blob:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><script src="frame-guard.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Bank &amp; cards — My Financial Diary</title>
+  <link rel="stylesheet" href="card-vault.css">
   <style>
     :root{color-scheme:light;--ink:#172b28;--muted:#75877e;--green:#146a55;--line:#e6eeea;--bg:#f4f7f4}
     *{box-sizing:border-box}
@@ -80,7 +81,7 @@
       <div class="notice"><strong>Interactive design preview.</strong> Edits are lost on refresh. Nothing is synced. Copying places data on your device’s clipboard.</div>
       <div class="workspace">
         <aside class="jump" aria-label="Jump to a section"><h2>Bank &amp; cards</h2><p>Choose a section to explore</p><nav>
-          <a href="#bank"><span>01</span> Bank accounts</a><a href="#cards"><span>02</span> Payment cards</a>
+          <a href="#bank"><span>01</span> Bank accounts</a><a href="#card-vault"><span>02</span> Financial Vault</a>
         </nav><div class="jump-note">Sections marked optional can be completed only when relevant.</div></aside>
         <div class="sections">
           <details class="section" id="bank" data-ocr="bank"><summary><span class="number">01</span><span class="heading"><h2>Bank account details</h2><p>For payroll and reimbursements, if applicable</p></span><span class="chevron">⌄</span></summary>
@@ -88,19 +89,19 @@
               <div><label for="holder">Account holder name</label><input id="holder" placeholder="As per bank records"></div><div><label for="bank-name">Bank name</label><input id="bank-name" placeholder="Bank name"></div><div><label for="ifsc">IFSC code</label><input id="ifsc" maxlength="11" autocapitalize="characters" data-ifsc placeholder="11-character IFSC"><p class="hint">Branch is filled in from the IFSC code.</p></div><div><label for="branch">Branch</label><input id="branch" data-auto="branch" placeholder="Filled from IFSC code"></div><div><label for="account">Account number</label><input id="account" type="password" placeholder="9–18 digits"></div><div><label for="confirm-account">Confirm account number</label><input id="confirm-account" type="password" placeholder="Re-enter account number"></div>
             </div></div><button class="add" type="button">+ Add another bank account</button></fieldset></div>
           </details>
-          <details class="section" id="cards" data-ocr="card"><summary><span class="number">02</span><span class="heading"><h2>Payment card details</h2><p>Optional credit and debit card information</p></span><span class="chevron">⌄</span></summary>
-            <div class="content"><div class="safety"><strong>Security note:</strong> Full card numbers and CVV are especially sensitive. This preview does not save card data and disables CVV entry. Whether full card data is needed requires a separate security and compliance decision.</div><fieldset disabled><div class="nested"><h3>Card 01</h3><div class="grid">
-              <div><span class="field-label">Card category</span><div class="radio-group" role="radiogroup" aria-label="Card category"><label><input type="radio" name="category" value="Credit"> Credit</label><label><input type="radio" name="category" value="Debit"> Debit</label><label><input type="radio" name="category" value="Other"> Other</label></div></div>
-              <div><label for="issuer">Issuing bank</label><input id="issuer" placeholder="Bank name"></div>
-              <div><label for="network">Card network</label><select id="network"><option>Select network</option><option>RuPay</option><option>Visa</option><option>Mastercard</option><option>Maestro</option><option>American Express</option><option>Diners Club</option></select></div>
-              <div><label for="card-name">Name on card</label><input id="card-name" placeholder="Name as printed on card"></div>
-              <div><label for="card-number">Card number</label><input id="card-number" type="password" placeholder="Full number — design placeholder"><p class="hint">Example display: XXXX-XXXX-XXXX-1234</p></div>
-              <div><label for="expiry">Expiry date</label><input id="expiry" placeholder="MM/YY"></div>
-              <div><label for="cvv">CVV / CVC</label><input id="cvv" type="password" data-never-edit placeholder="Not collected in this preview"><p class="hint">Do not retain CVV after authorization.</p></div>
-              <div class="credit-only" hidden><label for="limit">Credit limit (INR)</label><input id="limit" placeholder="₹"><p class="hint">Shown for credit cards.</p></div>
-              <div class="debit-only" hidden><label for="linked">Linked account type</label><select id="linked"><option>Select account type</option><option>Savings account</option><option>Current account</option><option>Salary account</option></select><p class="hint">Shown for debit cards.</p></div>
-            </div></div><button class="add" type="button">+ Add another card</button></fieldset></div>
-          </details>
+          <section class="vault-section" id="card-vault" aria-labelledby="vault-title">
+            <div class="vault-head"><span class="number">02</span><span class="heading"><h2 id="vault-title">Financial Vault</h2><p>Credit and debit cards, locked separately with their own master password</p></span></div>
+            <div class="vault" data-state="locked">
+              <div class="vault-top"><div><span class="vault-name">Financial Vault</span><span class="vault-pill" id="vault-pill">Locked</span></div><span class="vault-timer" id="vault-timer"></span></div>
+              <p class="vault-message" id="vault-message" role="status" aria-live="polite"></p>
+              <div class="vault-actions" id="vault-actions"></div>
+              <div class="vault-body">
+                <div class="vault-grid" id="vault-grid" role="list" aria-label="Saved cards"></div>
+                <div class="vault-detail" id="vault-detail" hidden></div>
+              </div>
+              <p class="vault-foot">AES-256-GCM · Argon2id master password · CVV, ATM PIN and OTP are never stored.</p>
+            </div>
+          </section>
         </div>
       </div>
       <p class="foot">Design concept · Fields and security are subject to refinement.</p>
@@ -111,10 +112,86 @@
     <div class="dialog-bar"><span id="ocr-title">Document scan preview</span><button class="close-dialog" id="close-ocr" type="button" aria-label="Close document scan preview">×</button></div>
     <iframe title="Document scanning design preview"></iframe>
   </dialog>
+  <dialog class="vault-dialog" id="vault-auth" aria-labelledby="vault-auth-title">
+    <form method="dialog" id="vault-auth-form">
+      <h3 id="vault-auth-title">Unlock Financial Vault</h3>
+      <p id="vault-auth-text">Enter your master password.</p>
+      <button type="button" class="vault-button fingerprint" id="vault-auth-passkey" hidden>☝ Use fingerprint / passkey</button>
+      <label for="vault-auth-password">Master password</label>
+      <input id="vault-auth-password" type="password" autocomplete="off" spellcheck="false">
+      <p class="vault-error" id="vault-auth-error" role="alert" hidden></p>
+      <div class="vault-dialog-actions"><button type="button" class="vault-button ghost" data-close>Cancel</button><button type="submit" class="vault-button primary" id="vault-auth-submit">Unlock</button></div>
+    </form>
+  </dialog>
+  <dialog class="vault-dialog" id="vault-setup" aria-labelledby="vault-setup-title">
+    <form method="dialog" id="vault-setup-form">
+      <h3 id="vault-setup-title">Set up Financial Vault</h3>
+      <p>Choose a master password that is different from your Google password. It encrypts your cards on this device before anything is saved; nobody, including Google and this app’s developer, can read or reset it. If you forget it, your diary’s 24-word recovery phrase can set a new one.</p>
+      <label for="vault-setup-password">Master password (at least 12 characters)</label>
+      <input id="vault-setup-password" type="password" autocomplete="off" spellcheck="false" minlength="12">
+      <label for="vault-setup-confirm">Confirm master password</label>
+      <input id="vault-setup-confirm" type="password" autocomplete="off" spellcheck="false">
+      <label for="vault-setup-phrase">Your diary’s 24-word recovery phrase</label>
+      <textarea id="vault-setup-phrase" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+      <p class="vault-error" id="vault-setup-error" role="alert" hidden></p>
+      <div class="vault-dialog-actions"><button type="button" class="vault-button ghost" data-close>Cancel</button><button type="submit" class="vault-button primary">Create vault</button></div>
+    </form>
+  </dialog>
+  <dialog class="vault-dialog" id="vault-recover" aria-labelledby="vault-recover-title">
+    <form method="dialog" id="vault-recover-form">
+      <h3 id="vault-recover-title">Reset master password</h3>
+      <p>Your diary’s 24-word recovery phrase opens the vault and sets a new master password. Fingerprint unlock is switched off and can be set up again.</p>
+      <label for="vault-recover-phrase">24-word recovery phrase</label>
+      <textarea id="vault-recover-phrase" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+      <label for="vault-recover-password">New master password</label>
+      <input id="vault-recover-password" type="password" autocomplete="off" spellcheck="false">
+      <label for="vault-recover-confirm">Confirm new master password</label>
+      <input id="vault-recover-confirm" type="password" autocomplete="off" spellcheck="false">
+      <p class="vault-error" id="vault-recover-error" role="alert" hidden></p>
+      <div class="vault-dialog-actions"><button type="button" class="vault-button ghost" data-close>Cancel</button><button type="submit" class="vault-button primary">Reset password</button></div>
+    </form>
+  </dialog>
+  <dialog class="vault-dialog" id="vault-change" aria-labelledby="vault-change-title">
+    <form method="dialog" id="vault-change-form">
+      <h3 id="vault-change-title">Change master password</h3>
+      <p>Every card is re-encrypted with a new key. Fingerprint unlock is switched off and can be set up again.</p>
+      <label for="vault-change-current">Current master password</label>
+      <input id="vault-change-current" type="password" autocomplete="off" spellcheck="false">
+      <label for="vault-change-password">New master password</label>
+      <input id="vault-change-password" type="password" autocomplete="off" spellcheck="false">
+      <label for="vault-change-confirm">Confirm new master password</label>
+      <input id="vault-change-confirm" type="password" autocomplete="off" spellcheck="false">
+      <p class="vault-error" id="vault-change-error" role="alert" hidden></p>
+      <div class="vault-dialog-actions"><button type="button" class="vault-button ghost" data-close>Cancel</button><button type="submit" class="vault-button primary">Change password</button></div>
+    </form>
+  </dialog>
+  <dialog class="vault-dialog wide" id="vault-card" aria-labelledby="vault-card-title">
+    <form method="dialog" id="vault-card-form" autocomplete="off">
+      <h3 id="vault-card-title">Add card</h3>
+      <p class="vault-note">CVV, ATM PIN and OTP are never stored. Use dummy data while testing.</p>
+      <div class="vault-form-grid">
+        <div class="full"><span class="field-label">Card type</span><div class="radio-group" role="radiogroup" aria-label="Card type"><label><input type="radio" name="kind" value="credit" checked> Credit</label><label><input type="radio" name="kind" value="debit"> Debit</label></div></div>
+        <div><label for="vc-bank">Bank name</label><input id="vc-bank" name="bank" maxlength="60" autocomplete="off" required></div>
+        <div><label for="vc-variant">Card variant</label><input id="vc-variant" name="variant" maxlength="40" autocomplete="off" placeholder="e.g. Regalia, Coral"></div>
+        <div><label for="vc-holder">Cardholder name</label><input id="vc-holder" name="cardholder" maxlength="60" autocomplete="off" required></div>
+        <div><label for="vc-number">Card number</label><input id="vc-number" name="number" inputmode="numeric" maxlength="23" autocomplete="off" spellcheck="false"><p class="hint" id="vc-number-hint">12–19 digits, checked before saving.</p></div>
+        <div><label for="vc-network">Card network</label><select id="vc-network" name="network"><option value="">Detect from number</option></select></div>
+        <div><label for="vc-expiry">Expiry (MM/YY)</label><input id="vc-expiry" name="expiry" inputmode="numeric" maxlength="5" placeholder="MM/YY" autocomplete="off"></div>
+        <div class="credit-field"><label for="vc-limit">Credit limit (₹)</label><input id="vc-limit" name="creditLimit" inputmode="decimal" autocomplete="off"></div>
+        <div class="credit-field"><label for="vc-billing">Billing date (day of month)</label><input id="vc-billing" name="billingDay" type="number" min="1" max="31" autocomplete="off"></div>
+        <div class="credit-field"><label for="vc-due">Payment due date (day of month)</label><input id="vc-due" name="dueDay" type="number" min="1" max="31" autocomplete="off"></div>
+        <div><label for="vc-fee">Annual fee (₹)</label><input id="vc-fee" name="annualFee" inputmode="decimal" autocomplete="off"></div>
+        <div class="full"><label for="vc-notes">Notes</label><textarea id="vc-notes" name="notes" maxlength="500" autocomplete="off"></textarea></div>
+      </div>
+      <p class="vault-error" id="vault-card-error" role="alert" hidden></p>
+      <div class="vault-dialog-actions"><button type="button" class="vault-button ghost" data-close>Cancel</button><button type="submit" class="vault-button primary" id="vault-card-submit">Save card</button></div>
+    </form>
+  </dialog>
   <script src="date-field.js"></script>
   <script src="preview-session.js"></script>
   <script src="personal-details-preview.page.js"></script>
   <script type="module" src="ocr-scan.mjs"></script>
+  <script src="card-vault.page.js"></script>
   <script src="preview-plan-navigation.js"></script>
 </body>
 </html>

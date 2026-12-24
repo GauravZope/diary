@@ -108,24 +108,30 @@
   <dialog id="security-dialog" aria-labelledby="security-title">
     <h3 id="security-title">Passkeys &amp; recovery phrase</h3>
     <p id="security-passkeys"></p>
+    <label class="vault-label" for="security-phrase">Confirm it is you: current recovery phrase</label>
+    <textarea id="security-phrase" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+    <p class="help">Needed before adding a passkey, removing passkeys or changing the phrase. To add a passkey or change the phrase you can leave it blank and confirm with a passkey you already have.</p>
     <button id="add-passkey" type="button">Add a passkey on this device</button>
     <p id="passkey-status" class="help"></p>
     <p id="security-status" class="status" role="alert" hidden></p>
     <details id="remove-passkeys-section">
       <summary>Remove all passkeys</summary>
-      <p>Passkeys cannot be removed one at a time: each one unlocks the same vault key. This re-encrypts your diary with a new key, keeps your recovery phrase and deletes older snapshots, so every existing passkey stops working. You can then add a passkey again on devices you trust.</p>
-      <label class="vault-label" for="remove-phrase">Confirm your recovery phrase</label>
-      <textarea id="remove-phrase" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+      <p>Passkeys cannot be removed one at a time: each one unlocks the same vault key. This re-encrypts your diary with a new key, keeps your recovery phrase and deletes older snapshots, so every existing passkey stops working, including fingerprint unlock for the Financial Vault. You can then add a passkey again on devices you trust.</p>
       <button id="remove-passkeys" type="button">Remove all passkeys</button>
     </details>
     <details id="change-phrase-section">
       <summary>Change recovery phrase</summary>
-      <p>This re-encrypts your diary with a new key and a new 24-word phrase, then deletes older snapshots. Your old phrase and all passkeys stop working. Earlier exported backups still open with the old phrase, so destroy them or export a new backup.</p>
+      <p>This re-encrypts your diary with a new key and a new 24-word phrase, then deletes older snapshots. Your old phrase and all passkeys stop working, and Financial Vault recovery moves to the new phrase. Earlier exported backups still open with the old phrase, so destroy them or export a new backup.</p>
       <button id="new-phrase" type="button">Generate new recovery phrase</button>
       <div id="new-phrase-confirmation" hidden>
         <p class="phrase" id="new-phrase-display" aria-label="New recovery phrase"></p>
         <label class="vault-label" for="confirm-new-phrase">Re-enter the complete new phrase to confirm</label>
         <textarea id="confirm-new-phrase" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+        <div id="vault-password-row" hidden>
+          <label class="vault-label" for="security-vault-password">Financial Vault master password</label>
+          <input id="security-vault-password" type="password" autocomplete="off" spellcheck="false">
+          <p class="help">Required so your card vault can be recovered with the new phrase.</p>
+        </div>
         <button id="change-phrase" type="button" class="primary">Replace recovery phrase</button>
       </div>
     </details>

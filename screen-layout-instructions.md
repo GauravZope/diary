@@ -25,7 +25,8 @@ will be automatic.
 - Financial data is entered manually initially.
 - Hide amounts by default and provide an explicit show/hide control.
 - Hide financial charts and progress indicators while amounts are hidden.
-- Do not collect or store payment-card details for now; revisit them separately.
+- Payment cards live only in the Financial Vault (see Bank & cards); never add
+  card fields to other screens, and never collect CVV, ATM PIN or OTP.
 - Offer the previous full calendar month's recorded expenses as an editable
   starting value for the inflation and retirement calculators.
 - OCR runs on-device with self-hosted Tesseract.js (`ocr-scan.mjs`,
@@ -218,7 +219,11 @@ rest):
 - `education-career-preview.html` ("Education & career"): education as one
   full-width card per level, each with an address field, and work experience.
   There is no "Current / last employer" field.
-- `bank-cards-preview.html` ("Bank & cards"): bank accounts and payment cards.
+- `bank-cards-preview.html` ("Bank & cards"): bank accounts and the Financial
+  Vault: a dark panel with card tiles (last four digits only) and a detail
+  panel. Locked, it offers "Unlock with fingerprint" (when added) and "Use
+  master password". Opened directly, it shows a dummy card with "Simulate
+  vault unlock". See `docs/financial-vault-security.md`.
 
 Weight changes are logged with today's date when the section is saved
 (`weightLog`) and shown as a dated list and trend line. A PIN code fills
@@ -235,9 +240,8 @@ records; they do not enable shared family access.
   dates, including previous employment. The preview uses the difference
   between month/year endpoints and avoids double-counting overlaps; confirm
   the endpoint convention and handling of current roles before implementation.
-- Use Credit, Debit and Other radio options for card category. Remove card
-  ownership. Show credit limit for credit cards and linked account type for
-  debit cards.
+- Vault cards are Credit or Debit. Credit cards show credit limit, billing day
+  and payment due day.
 - The preview permits temporary fictional edits and copying. Choosing Done in
   Personal details shares the date of birth via session storage in the same
   tab, including across reloads, for the investment page. It is cleared on
@@ -245,9 +249,8 @@ records; they do not enable shared family access.
   not share it. Browser storage failures are reported. This is not a secure
   personal-data storage design. Repeat controls other than
   employment and important addresses are illustrative. Do not enter real data.
-- Card numbers and CVV require a separate security and compliance decision
-  before any implementation. CVV entry is disabled in the preview; do not
-  assume storing full card numbers is necessary or permitted.
+- Card numbers are stored only in the Financial Vault, encrypted under its own
+  key. CVV, ATM PIN and OTP are never stored.
 - The user supplied detailed field and validation requirements for the
   personal-details screen. Revisit those requirements before implementation;
   resolve ambiguities such as marital-status options, PF number format,
@@ -271,12 +274,11 @@ records; they do not enable shared family access.
   not protected by sign-in; protection comes from the encrypted vault.
 - `ocr-preview.html` is a scan-dialog design. In the personal-details preview,
   section-header Scan buttons appear only in edit mode: Aadhaar in Personal
-  details, cheque or bank statement in Bank account details, and payment card
-  in Payment card details. Aadhaar and bank scans are implemented: choose a
+  details and cheque or bank statement in Bank account details. Aadhaar and bank scans are implemented: choose a
   PNG/JPEG/WebP/BMP image (max 15 MB), OCR runs in the browser from
   `assets/ocr/` with no upload, and recognised values are listed with
   checkboxes for review before filling fields. The user presses Done to save.
-  The image is never stored. Payment-card scanning remains the design preview.
+  The image is never stored. Payment cards cannot be scanned.
 - OCR output must be reviewed before applying it to financial or identity
   fields. Never imply scanning is accurate or that processing happens locally
   unless the implemented behaviour has been verified.

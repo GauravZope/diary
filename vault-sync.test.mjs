@@ -148,7 +148,7 @@ test('adds a passkey slot and unlocks with matching PRF output only', async () =
   const drive = new MemoryDrive(), phrase = generateRecoveryPhrase();
   const diary = await VaultSync.create(drive, phrase, { expenses: [] });
   const credentialId = new Uint8Array([1, 2, 3, 4]), prfSalt = new Uint8Array(32).fill(7), output = new Uint8Array(32).fill(9);
-  await diary.addPasskey(credentialId, prfSalt, output);
+  await diary.addPasskey(credentialId, prfSalt, output, await diary.confirmIdentity({ phrase }));
   assert.equal(diary.passkeyCount(), 1);
   await diary.save({ expenses: ['after passkey'] });
   assert.equal(diary.passkeyCount(), 1);
@@ -161,7 +161,7 @@ test('adds a passkey slot and unlocks with matching PRF output only', async () =
     VaultSync.unlockWithPasskey(drive, async () => ({ credentialId, output: new Uint8Array(32).fill(1) })),
     error => error.code === 'unreadable'
   );
-  await assert.rejects(diary.addPasskey(credentialId, prfSalt, output), error => error.code === 'uncertain' || /already registered/.test(error.message));
+  await assert.rejects(diary.addPasskey(credentialId, prfSalt, output, await diary.confirmIdentity({ phrase })), error => error.code === 'uncertain' || /already registered/.test(error.message));
 });
 
 test('passkey unlock reports when no passkey is registered', async () => {
@@ -171,12 +171,33 @@ test('passkey unlock reports when no passkey is registered', async () => {
 });
 
 const passkey = { credentialId: new Uint8Array([5, 6, 7]), prfSalt: new Uint8Array(32).fill(3), output: new Uint8Array(32).fill(4) };
-const usePasskey = async () => ({ credentialId: passkey.credentialId, output: passkey.output });
+const usePasskey = async () => ({ credentialId: passkey.credentialId, output: passkey.output.slice() });
+
+test('adding a passkey or changing the phrase needs a fresh proof, not just an unlocked diary', async () => {
+  const drive = new MemoryDrive(), phrase = generateRecoveryPhrase();
+  const diary = await VaultSync.create(drive, phrase, { expenses: [] });
+  const add = identity => diary.addPasskey(passkey.credentialId, passkey.prfSalt, passkey.output, identity);
+  await assert.rejects(add(), error => error.code === 'reauth');
+  await assert.rejects(add({}), error => error.code === 'reauth');
+  await assert.rejects(diary.confirmIdentity({}), error => error.code === 'reauth');
+  await assert.rejects(diary.confirmIdentity({ phrase: generateRecoveryPhrase() }), error => error.code === 'unreadable');
+  await assert.rejects(diary.confirmIdentity({ authenticate: usePasskey }), error => error.code === 'no-passkey');
+  const other = await VaultSync.create(new MemoryDrive(), phrase, { expenses: [] });
+  await assert.rejects(add(await other.confirmIdentity({ phrase })), error => error.code === 'reauth');
+  const ticket = await diary.confirmIdentity({ phrase });
+  await add(ticket);
+  await assert.rejects(diary.changeRecoveryPhrase(generateRecoveryPhrase(), undefined, ticket), error => error.code === 'reauth');
+  await assert.rejects(diary.confirmIdentity({ authenticate: async () => ({ credentialId: passkey.credentialId, output: new Uint8Array(32).fill(1) }) }), error => error.code === 'unreadable');
+  await assert.rejects(diary.changeRecoveryPhrase(generateRecoveryPhrase()), error => error.code === 'reauth');
+  const newPhrase = generateRecoveryPhrase();
+  await diary.changeRecoveryPhrase(newPhrase, undefined, await diary.confirmIdentity({ authenticate: usePasskey }));
+  await VaultSync.unlock(drive, newPhrase);
+});
 
 test('removing passkeys rotates the key and deletes older snapshots', async () => {
   const drive = new MemoryDrive(), phrase = generateRecoveryPhrase();
   const diary = await VaultSync.create(drive, phrase, { expenses: ['before'] });
-  await diary.addPasskey(passkey.credentialId, passkey.prfSalt, passkey.output);
+  await diary.addPasskey(passkey.credentialId, passkey.prfSalt, passkey.output, await diary.confirmIdentity({ phrase }));
   const oldEnvelopes = [...drive.files.values()];
   await assert.rejects(diary.removePasskeys(generateRecoveryPhrase()), error => error.code === 'unreadable');
   await diary.removePasskeys(phrase);
@@ -193,9 +214,9 @@ test('removing passkeys rotates the key and deletes older snapshots', async () =
 test('changing the recovery phrase stops the old phrase even if cleanup fails', async () => {
   const drive = new MemoryDrive(), oldPhrase = generateRecoveryPhrase(), newPhrase = generateRecoveryPhrase();
   const diary = await VaultSync.create(drive, oldPhrase, { expenses: ['kept'] });
-  await diary.addPasskey(passkey.credentialId, passkey.prfSalt, passkey.output);
+  await diary.addPasskey(passkey.credentialId, passkey.prfSalt, passkey.output, await diary.confirmIdentity({ phrase: oldPhrase }));
   drive.failDelete = true;
-  await diary.changeRecoveryPhrase(newPhrase);
+  await diary.changeRecoveryPhrase(newPhrase, undefined, await diary.confirmIdentity({ authenticate: usePasskey }));
   assert.equal(diary.staleSnapshots, 2);
   await assert.rejects(VaultSync.unlock(drive, oldPhrase), error => error.code === 'unreadable');
   await assert.rejects(VaultSync.unlockWithPasskey(drive, usePasskey), error => error.code === 'no-passkey');
@@ -211,16 +232,16 @@ test('a device holding the old key cannot save after rotation', async () => {
   const drive = new MemoryDrive(), phrase = generateRecoveryPhrase();
   const first = await VaultSync.create(drive, phrase, { expenses: [] });
   const second = await VaultSync.unlock(drive, phrase);
-  await first.changeRecoveryPhrase(generateRecoveryPhrase());
+  await first.changeRecoveryPhrase(generateRecoveryPhrase(), undefined, await first.confirmIdentity({ phrase }));
   await assert.rejects(second.save({ expenses: ['stale device'] }), error => error.code === 'conflict');
-  await assert.rejects(second.changeRecoveryPhrase(generateRecoveryPhrase()), error => error.code === 'conflict');
+  await assert.rejects(second.changeRecoveryPhrase(generateRecoveryPhrase(), undefined, await second.confirmIdentity({ phrase })), error => error.code === 'conflict');
 });
 
 test('deleting the diary removes every snapshot generation', async () => {
   const drive = new MemoryDrive(), phrase = generateRecoveryPhrase();
   const diary = await VaultSync.create(drive, phrase, { expenses: ['x'] });
   drive.failDelete = true;
-  await diary.changeRecoveryPhrase(generateRecoveryPhrase());
+  await diary.changeRecoveryPhrase(generateRecoveryPhrase(), undefined, await diary.confirmIdentity({ phrase }));
   assert.equal(drive.files.size, 2);
   await assert.rejects(VaultSync.deleteDiary(drive), error => error.code === 'uncertain');
   drive.failDelete = false;

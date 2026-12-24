@@ -1,7 +1,7 @@
 import { googleClientId } from './app-config.mjs';
 import { GoogleIdentity } from './google-identity.mjs';
 import { DriveSnapshots } from './drive-snapshots.mjs';
-import { generateRecoveryPhrase, previousMonth, summarizeDashboard, VaultSync } from './assets/diary-core.js';
+import { CardVaultSession, generateRecoveryPhrase, previousMonth, summarizeDashboard, VaultSync } from './assets/diary-core.js';
 import { netWorthPoint, upsertHistory } from './networth-history.mjs';
 import { authenticatePasskey, createPasskey, encodeCredentialId, passkeysAvailable } from './passkey.mjs';
 
@@ -44,13 +44,15 @@ const cancelExport = $('cancel-export');
 const securityDialog = $('security-dialog');
 const securityPasskeys = $('security-passkeys');
 const securityStatus = $('security-status');
-const removePhrase = $('remove-phrase');
+const securityPhrase = $('security-phrase');
 const removePasskeysButton = $('remove-passkeys');
 const newPhraseButton = $('new-phrase');
 const newPhraseConfirmation = $('new-phrase-confirmation');
 const newPhraseDisplay = $('new-phrase-display');
 const confirmNewPhrase = $('confirm-new-phrase');
 const changePhraseButton = $('change-phrase');
+const vaultPasswordRow = $('vault-password-row');
+const securityVaultPassword = $('security-vault-password');
 const closeSecurity = $('close-security');
 const unlockDelete = $('unlock-delete');
 const securityDelete = $('security-delete');
@@ -64,6 +66,7 @@ let generation = 0;
 let drive = null;
 let vaultExists = null;
 let vault = null;
+let cardVault = null;
 let generatedPhrase = '';
 let replacementPhrase = '';
 let creationUncertain = false;
@@ -132,7 +135,7 @@ function clearPhrase() {
   replacementPhrase = '';
   newPhraseDisplay.textContent = '';
   confirmNewPhrase.value = '';
-  removePhrase.value = '';
+  securityPhrase.value = '';
   newPhraseConfirmation.hidden = true;
 }
 
@@ -201,6 +204,8 @@ function unlocked(result, text) {
 function lockVault({ reload = true } = {}) {
   for (const dialog of [securityDialog, exportDialog]) if (dialog.open) dialog.close();
   if (deleteDialog.open && !saving) deleteDialog.close();
+  if (cardVault) cardVault.lock('diary');
+  cardVault = null;
   if (vault) vault.lock();
   vault = null;
   amountsVisible = false;
@@ -510,11 +515,14 @@ addPasskeyButton.addEventListener('click', async () => {
   setSaving(true);
   setBusy(true);
   try {
+    const ticket = await confirmIdentity();
+    if (current !== generation || !vault) return;
     const { credentialId, prfSalt, output } = await createPasskey(identity.user || {});
     if (current !== generation || !vault) return;
     if (vault.hasPasskey(encodeCredentialId(credentialId))) throw new Error('This passkey is already registered.');
-    await vault.addPasskey(credentialId, prfSalt, output);
+    await vault.addPasskey(credentialId, prfSalt, output, ticket);
     output.fill(0);
+    securityPhrase.value = '';
     showPasskeys();
     securityMessage('Passkey added. You can now unlock with it on this device; keep your recovery phrase as a fallback.');
   } catch (error) {
@@ -525,12 +533,22 @@ addPasskeyButton.addEventListener('click', async () => {
   }
 });
 
+// Adding a passkey or replacing the phrase must prove more than an unlocked
+// screen: the current phrase, or (if left blank) an already registered passkey.
+async function confirmIdentity() {
+  const phrase = securityPhrase.value;
+  if (phrase.trim()) return vault.confirmIdentity({ phrase });
+  if (!vault.passkeyCount() || !passkeysAvailable()) throw new Error('Enter your current recovery phrase at the top of this dialog first.');
+  return vault.confirmIdentity({ authenticate: authenticatePasskey });
+}
+
 function openSecurityDialog() {
   if (!vault || saving) return;
   replacementPhrase = '';
   newPhraseDisplay.textContent = '';
   confirmNewPhrase.value = '';
-  removePhrase.value = '';
+  securityPhrase.value = '';
+  securityVaultPassword.value = '';
   newPhraseConfirmation.hidden = true;
   securityStatus.hidden = true;
   showPasskeys();
@@ -543,7 +561,8 @@ securityDialog.addEventListener('close', () => {
   replacementPhrase = '';
   newPhraseDisplay.textContent = '';
   confirmNewPhrase.value = '';
-  removePhrase.value = '';
+  securityPhrase.value = '';
+  securityVaultPassword.value = '';
 });
 
 function securityMessage(text, error = false) {
@@ -573,8 +592,8 @@ async function changeKeys(action, success) {
 }
 
 removePasskeysButton.addEventListener('click', () => changeKeys(async () => {
-  await vault.removePasskeys(removePhrase.value);
-  removePhrase.value = '';
+  await vault.removePasskeys(securityPhrase.value, records => cardVault.diaryRotationTransform(records));
+  securityPhrase.value = '';
 }, 'All passkeys were removed and the diary was re-encrypted with a new key. Add a passkey again on devices you trust.'));
 
 newPhraseButton.addEventListener('click', () => {
@@ -582,6 +601,7 @@ newPhraseButton.addEventListener('click', () => {
   newPhraseDisplay.textContent = replacementPhrase;
   confirmNewPhrase.value = '';
   newPhraseConfirmation.hidden = false;
+  vaultPasswordRow.hidden = !cardVault?.state().exists;
 });
 
 changePhraseButton.addEventListener('click', () => {
@@ -591,8 +611,16 @@ changePhraseButton.addEventListener('click', () => {
     return;
   }
   const phrase = replacementPhrase;
+  const password = securityVaultPassword.value;
+  if (cardVault?.state().exists && !password) {
+    securityMessage('Enter your Financial Vault master password to move the vault to the new phrase.', true);
+    return;
+  }
   changeKeys(async () => {
-    await vault.changeRecoveryPhrase(phrase);
+    const ticket = await confirmIdentity();
+    await vault.changeRecoveryPhrase(phrase, records => cardVault.diaryRotationTransform(records, { newPhrase: phrase, password }), ticket);
+    securityPhrase.value = '';
+    securityVaultPassword.value = '';
     replacementPhrase = '';
     newPhraseDisplay.textContent = '';
     confirmNewPhrase.value = '';
@@ -643,7 +671,46 @@ deleteButton.addEventListener('click', async () => {
   }
 });
 
+function createCardVault() {
+  cardVault = new CardVaultSession({
+    getVault: () => (vault ? vault.getRecords().cardVault ?? null : null),
+    saveVault: async next => {
+      if (!vault) throw new Error('The diary is locked.');
+      if (saving) throw new Error('A save is already in progress.');
+      const records = vault.getRecords();
+      records.cardVault = next;
+      setSaving(true);
+      try { await vault.save(records); }
+      finally { setSaving(false); }
+    },
+    verifyPhrase: phrase => vault.verifyPhrase(phrase),
+    diaryCredentials: () => (vault ? vault.passkeyCredentials() : []),
+    authenticate: passkeysAvailable() ? authenticatePasskey : null,
+    encodeId: encodeCredentialId
+  });
+  const session = cardVault;
+  // Only summaries and explicit, re-authenticated reveals cross into the page.
+  return Object.freeze({
+    state: () => session.state(),
+    subscribe: listener => session.onChange(listener),
+    touch: () => session.touch(),
+    lock: () => session.lock(),
+    setup: (password, confirm, phrase) => session.setup(password, confirm, phrase),
+    unlockWithPassword: password => session.unlockPassword(password),
+    unlockWithPasskey: () => session.unlockPasskey(),
+    reveal: (id, auth) => session.reveal(id, auth),
+    addCard: input => session.addCard(input),
+    updateCard: (id, input) => session.updateCard(id, input),
+    deleteCard: (id, auth) => session.deleteCard(id, auth),
+    enrollPasskey: password => session.enrollPasskey(password),
+    removePasskeys: () => session.removePasskeys(),
+    changePassword: (current, next, confirm) => session.changePassword(current, next, confirm),
+    recover: (phrase, next, confirm) => session.recover(phrase, next, confirm)
+  });
+}
+
 function exposeDiary() {
+  const cardVaultApi = createCardVault();
   async function saveSection(section, entries) {
     if (!vault) throw new Error('The diary is locked.');
     if (saving) throw new Error('A save is already in progress.');
@@ -662,7 +729,12 @@ function exposeDiary() {
     finally { setSaving(false); }
   }
   window.financialDiary = Object.freeze({
-    getRecords: () => vault.getRecords(),
+    getRecords: () => {
+      const records = vault.getRecords();
+      delete records.cardVault;
+      return records;
+    },
+    cardVault: cardVaultApi,
     getPreviousMonthExpenses: () => {
       const { expenses } = vault.getRecords();
       const month = previousMonth();
@@ -679,6 +751,8 @@ function exposeDiary() {
     saveRetirement: plan => saveSection('retirement', plan)
   });
 }
+
+window.addEventListener('pagehide', () => { if (cardVault) cardVault.lock('closed'); });
 
 window.addEventListener('beforeunload', event => {
   if (saving) { event.preventDefault(); event.returnValue = ''; }
