@@ -235,8 +235,9 @@ the old phrase stop working even if deleting old snapshots is interrupted
 **Bank & cards > Financial Vault** stores credit and debit cards (bank,
 variant, network, cardholder, number, expiry, credit limit, billing and due
 day, annual fee, notes) behind its own master password (Argon2id, at least 12
-characters) with a separate AES-256-GCM key. CVV, ATM PIN and OTP cannot be
-stored. Cards show only the last four digits; revealing or editing asks for
+characters) with a separate AES-256-GCM key. An optional CVV is encrypted with
+the card number and shown only on reveal; ATM PIN and OTP cannot be stored.
+Cards show only the last four digits; revealing or editing asks for
 the password or fingerprint again and hides after 15 seconds. The vault locks
 after 2 minutes of inactivity and when the diary locks, you sign out or close
 the page. A forgotten master password can be reset with the diary's 24-word

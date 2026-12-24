@@ -26,7 +26,8 @@ will be automatic.
 - Hide amounts by default and provide an explicit show/hide control.
 - Hide financial charts and progress indicators while amounts are hidden.
 - Payment cards live only in the Financial Vault (see Bank & cards); never add
-  card fields to other screens, and never collect CVV, ATM PIN or OTP.
+  card fields to other screens. CVV is optional and lives only in the
+  encrypted vault payload; never collect ATM PIN or OTP.
 - Offer the previous full calendar month's recorded expenses as an editable
   starting value for the inflation and retirement calculators.
 - OCR runs on-device with self-hosted Tesseract.js (`ocr-scan.mjs`,
@@ -68,8 +69,8 @@ will be automatic.
   phrase confirmation, rotation, backup and recovery before implementation.
 - Client-side encryption protects stored content from parties without the key,
   but not against a compromised app, browser or device while unlocked. File
-  metadata may remain visible. Never store CVV, and minimize other sensitive
-  data. Do not treat the current preview as secure storage.
+  metadata may remain visible. Store CVV only inside the Financial Vault's
+  encrypted payload, and minimize other sensitive data. Do not treat the current preview as secure storage.
 - Google sign-in requests the identity scopes and `drive.appdata` in one
   consent; Drive is optional there and can be granted later from the menu.
   Use the minimum scope and handle denied, expired or revoked permissions
@@ -178,7 +179,7 @@ visual changes with the user.
   Use the overlapping-squares icon (⧉) everywhere; there is no style chooser.
 - Copying sensitive information exposes it to the device clipboard. Decide
   appropriate safeguards and any exceptions before implementation; never
-  retain CVV after authorization. Do not copy hidden values automatically.
+  copy CVV. Do not copy hidden values automatically.
 - Make screens feel full and immersive on mobile: show the brand/header,
   maintain usable navigation and touch targets, use the screen width, reflow
   content, and respect safe areas. Complex tables may scroll horizontally
@@ -250,7 +251,7 @@ records; they do not enable shared family access.
   personal-data storage design. Repeat controls other than
   employment and important addresses are illustrative. Do not enter real data.
 - Card numbers are stored only in the Financial Vault, encrypted under its own
-  key. CVV, ATM PIN and OTP are never stored.
+  key, together with the optional CVV. ATM PIN and OTP are never stored.
 - The user supplied detailed field and validation requirements for the
   personal-details screen. Revisit those requirements before implementation;
   resolve ambiguities such as marital-status options, PF number format,

@@ -44,8 +44,13 @@ key.
 | Leaks via logs, errors, caches, print | No logging of vault data; error messages are fixed strings; the vault is hidden when printing; data lives only in the encrypted Drive file, never in localStorage, sessionStorage or the HTTP cache. | Browser memory, swap and crash dumps may contain decrypted values while unlocked. |
 | Malware, keyloggers, browser extensions | Out of scope. | They can capture the master password and revealed details. |
 
-CVV, ATM PIN and OTP are never stored: there are no fields for them, and the
-crypto layer rejects any input containing `cvv`, `cvc`, `pin` or `otp` keys.
+CVV is optional (at the owner's request). It is stored only inside the
+encrypted card payload, never in the summary, and is shown only after
+re-authentication, like the full number. 3 digits are required (4 for American
+Express). Leaving it blank on edit keeps the saved value; "Remove saved CVV"
+clears it. Payloads written before CVV support have five fields and are read
+with an empty CVV. ATM PIN and OTP are never stored: there are no fields for
+them, and the crypto layer rejects any input containing `pin` or `otp` keys.
 
 ## Key hierarchy
 
@@ -118,7 +123,8 @@ re-encrypting, never by accepting weaker parameters.
 
 `npm test` runs, among the other suites:
 
-- `card-vault-crypto.test.mjs`: CVV/PIN/OTP rejection, Luhn and network
+- `card-vault-crypto.test.mjs`: PIN/OTP rejection, CVV validation, encryption,
+  keep/clear on edit and older five-field payloads, Luhn and network
   checks, weak passwords, no plaintext in the serialised vault, wrong password,
   tampering with ciphertext, summaries, card IDs and password slots, KDF
   downgrade rejection, nonce and salt uniqueness, editing without re-entering
@@ -139,6 +145,12 @@ the committed bundles match their source. Dependabot proposes npm and GitHub
 Actions updates weekly.
 
 ## Known limitations
+
+- Storing CVV means the number, expiry and CVV together sit behind one master
+  password. Anyone who learns it (or reads memory while a card is revealed)
+  can use the card for online payments. Card networks and PCI DSS forbid
+  merchants from storing CVV; this is a personal vault, but the risk is real.
+  Prefer leaving CVV blank for high-limit cards.
 
 - The DEK is an extractable `CryptoKey` in memory while unlocked (needed to
   add fingerprint slots and re-wrap the recovery key). Script running on the

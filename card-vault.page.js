@@ -136,7 +136,8 @@
       ] : []),
       ['Annual fee', rupees(card.annualFeePaise)],
       ['Notes', secret ? (secret.notes || '—') : el('span', { class: 'masked' }, MASK)],
-      ['CVV / PIN', el('span', { class: 'not-stored' }, 'Not stored')]
+      ['CVV', secret ? (secret.cvv || el('span', { class: 'not-stored' }, 'Not saved')) : el('span', { class: 'masked' }, '•••')],
+      ['ATM PIN / OTP', el('span', { class: 'not-stored' }, 'Never stored')]
     ];
     const list = el('dl');
     for (const [term, value] of rows) list.append(el('dt', {}, term), el('dd', {}, value));
@@ -302,6 +303,7 @@
     const digits = event.target.value.replace(/\D/g, '').slice(0, 19);
     event.target.value = groups(digits);
   });
+  $('vc-cvv').addEventListener('input', event => { event.target.value = event.target.value.replace(/\D/g, '').slice(0, 4); });
   $('vc-expiry').addEventListener('input', event => {
     const digits = event.target.value.replace(/\D/g, '').slice(0, 4);
     event.target.value = digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
@@ -310,7 +312,7 @@
     const value = name => form.elements[name].value;
     const input = {
       kind: form.querySelector('input[name=kind]:checked').value, bank: value('bank'), variant: value('variant'),
-      cardholder: value('cardholder'), number: value('number'), network: value('network') || undefined, expiry: value('expiry'),
+      cardholder: value('cardholder'), number: value('number'), network: value('network') || undefined, expiry: value('expiry'), cvv: value('cvv'), clearCvv: form.elements.clearCvv.checked,
       creditLimit: value('creditLimit'), billingDay: value('billingDay'), dueDay: value('dueDay'), annualFee: value('annualFee'), notes: value('notes')
     };
     if (editing) await api.updateCard(editing, input);
@@ -325,6 +327,10 @@
     cardWired.open();
     $('vault-card-title').textContent = card ? `Edit card ending ${card.last4}` : 'Add card';
     $('vc-number-hint').textContent = card ? 'Leave blank to keep the saved number.' : '12–19 digits, checked before saving.';
+    $('vc-cvv').value = '';
+    $('vc-clear-cvv').checked = false;
+    $('vc-clear-cvv-row').hidden = !secret?.cvv;
+    $('vc-cvv-hint').textContent = secret?.cvv ? 'Leave blank to keep the saved CVV.' : '3 digits (4 for American Express).';
     if (card) {
       cardForm.querySelector(`input[name=kind][value=${card.kind}]`).checked = true;
       const set = (name, text) => { cardForm.elements[name].value = text ?? ''; };
@@ -382,7 +388,7 @@
   function demoApi() {
     const listeners = new Set();
     const card = { id: 'demo-card', kind: 'credit', bank: 'HDFC Bank', variant: 'Regalia', network: 'Visa', last4: '1111', billingDay: 12, dueDay: 2, annualFeePaise: 99900 };
-    const secret = { cardholder: 'Test User', number: '4111111111111111', expiry: '08/29', creditLimitPaise: 25000000, notes: 'Dummy card for the design preview' };
+    const secret = { cardholder: 'Test User', number: '4111111111111111', expiry: '08/29', creditLimitPaise: 25000000, notes: 'Dummy card for the design preview', cvv: '123' };
     let unlocked = false;
     let idle = null;
     const snapshot = () => ({ exists: true, unlocked, cards: [card], passkeyEnrolled: false, passkeyAvailable: false, idleMs: 120000, error: '' });

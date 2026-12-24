@@ -60,3 +60,6 @@
 .vault-form-grid .hint{font-size:11px;color:#75877e;margin:3px 0 0}
 @media (max-width:900px){.vault-body.has-detail{grid-template-columns:minmax(0,1fr)}.vault-form-grid{grid-template-columns:1fr}}
 @media print{.vault-section{display:none}}
+.vault-form-grid .inline-check{display:flex;align-items:center;gap:6px;font-weight:500;margin:6px 0 0}
+.vault-form-grid .inline-check[hidden]{display:none}
+.vault-form-grid .inline-check input{width:auto;margin:0}

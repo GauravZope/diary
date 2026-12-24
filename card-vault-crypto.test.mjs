@@ -22,12 +22,19 @@ async function fixture() {
 }
 const clone = value => JSON.parse(JSON.stringify(value));
 
-test('card input validation rejects CVV/PIN and bad numbers', () => {
+test('card input validation rejects PIN/OTP, bad CVVs and bad numbers', () => {
   assert.equal(luhnValid('4111111111111111'), true);
   assert.equal(luhnValid('4111111111111112'), false);
   assert.equal(detectNetwork('5105105105105100'), 'Mastercard');
   assert.equal(detectNetwork('6521000000000005'), 'RuPay');
-  assert.throws(() => normalizeCard({ ...DUMMY, cvv: '123' }), /never stored/);
+  assert.equal(normalizeCard({ ...DUMMY, cvv: '123' }).secret.cvv, '123');
+  assert.equal(normalizeCard(DUMMY).secret.cvv, '');
+  assert.throws(() => normalizeCard({ ...DUMMY, cvv: '12' }), /3-digit CVV/);
+  assert.throws(() => normalizeCard({ ...DUMMY, cvv: '1234' }), /3-digit CVV/);
+  assert.throws(() => normalizeCard({ ...DUMMY, cvv: '12a' }), /3-digit CVV/);
+  assert.equal(normalizeCard({ ...DUMMY, number: '378282246310005', cvv: '1234' }).secret.cvv, '1234');
+  assert.throws(() => normalizeCard({ ...DUMMY, number: '378282246310005', cvv: '123' }), /4-digit CVV/);
+  assert.throws(() => normalizeCard({ ...DUMMY, otp: '123456' }), /never stored/);
   assert.throws(() => normalizeCard({ ...DUMMY, pin: '1234' }), /never stored/);
   assert.throws(() => normalizeCard({ ...DUMMY, number: '4111 1111 1111 1112' }), /valid/);
   assert.throws(() => normalizeCard({ ...DUMMY, expiry: '13/29' }), /MM\/YY/);
@@ -157,4 +164,33 @@ test('keys from another vault are refused', async () => {
   const { vault } = await fixture();
   const other = await createCardVault('another long password', PHRASE);
   await assert.rejects(putCard(vault, other.keys, DUMMY), /could not be decrypted/);
+});
+
+test('CVV is encrypted, kept on edit when left blank, and can be cleared', async () => {
+  const { vault: empty, keys } = await createCardVault(PASSWORD, PHRASE);
+  let vault = await putCard(empty, keys, { ...DUMMY, cvv: '739' });
+  const id = vault.cards[0].id;
+  assert.equal(JSON.stringify(vault).includes('739'), false);
+  assert.equal(Object.hasOwn(cardSummaries(vault)[0], 'cvv'), false);
+  assert.equal((await readCard(vault, keys, id)).secret.cvv, '739');
+  vault = await putCard(vault, keys, { ...DUMMY, number: '', cvv: '' }, id);
+  assert.equal((await readCard(vault, keys, id)).secret.cvv, '739');
+  vault = await putCard(vault, keys, { ...DUMMY, number: '', cvv: '', clearCvv: true }, id);
+  assert.equal((await readCard(vault, keys, id)).secret.cvv, '');
+});
+
+test('cards saved before CVV support still open', async () => {
+  const { vault: empty, keys } = await createCardVault(PASSWORD, PHRASE);
+  const vault = await putCard(empty, keys, DUMMY);
+  const card = vault.cards[0];
+  // Re-seal the payload in the earlier five-field layout.
+  const aad = new TextEncoder().encode(`my-financial-diary:card-vault:v1:card:${vault.keyId}:${card.id}:${JSON.stringify(['kind', 'bank', 'variant', 'network', 'last4', 'billingDay', 'dueDay', 'annualFeePaise'].map(name => card.summary[name]))}`);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const legacy = new TextEncoder().encode(JSON.stringify(['Test User', '4111111111111111', '08/29', 25000000, 'dummy']));
+  const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: aad }, keys.dek, legacy));
+  const b64 = bytes => Buffer.from(bytes).toString('base64');
+  const old = { ...vault, cards: [{ ...card, payload: { iv: b64(iv), ciphertext: b64(ciphertext) } }] };
+  const opened = await readCard(old, keys, card.id);
+  assert.equal(opened.secret.number, '4111111111111111');
+  assert.equal(opened.secret.cvv, '');
 });

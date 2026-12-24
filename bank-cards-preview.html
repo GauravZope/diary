@@ -99,7 +99,7 @@
                 <div class="vault-grid" id="vault-grid" role="list" aria-label="Saved cards"></div>
                 <div class="vault-detail" id="vault-detail" hidden></div>
               </div>
-              <p class="vault-foot">AES-256-GCM · Argon2id master password · CVV, ATM PIN and OTP are never stored.</p>
+              <p class="vault-foot">AES-256-GCM · Argon2id master password · CVV encrypted, shown only after re-authentication · ATM PIN and OTP are never stored.</p>
             </div>
           </section>
         </div>
@@ -168,7 +168,7 @@
   <dialog class="vault-dialog wide" id="vault-card" aria-labelledby="vault-card-title">
     <form method="dialog" id="vault-card-form" autocomplete="off">
       <h3 id="vault-card-title">Add card</h3>
-      <p class="vault-note">CVV, ATM PIN and OTP are never stored. Use dummy data while testing.</p>
+      <p class="vault-note">CVV is optional and encrypted like the card number; anyone who learns your master password can read it. ATM PIN and OTP are never stored. Use dummy data while testing.</p>
       <div class="vault-form-grid">
         <div class="full"><span class="field-label">Card type</span><div class="radio-group" role="radiogroup" aria-label="Card type"><label><input type="radio" name="kind" value="credit" checked> Credit</label><label><input type="radio" name="kind" value="debit"> Debit</label></div></div>
         <div><label for="vc-bank">Bank name</label><input id="vc-bank" name="bank" maxlength="60" autocomplete="off" required></div>
@@ -177,6 +177,7 @@
         <div><label for="vc-number">Card number</label><input id="vc-number" name="number" inputmode="numeric" maxlength="23" autocomplete="off" spellcheck="false"><p class="hint" id="vc-number-hint">12–19 digits, checked before saving.</p></div>
         <div><label for="vc-network">Card network</label><select id="vc-network" name="network"><option value="">Detect from number</option></select></div>
         <div><label for="vc-expiry">Expiry (MM/YY)</label><input id="vc-expiry" name="expiry" inputmode="numeric" maxlength="5" placeholder="MM/YY" autocomplete="off"></div>
+        <div><label for="vc-cvv">CVV (optional)</label><input id="vc-cvv" name="cvv" type="password" inputmode="numeric" maxlength="4" autocomplete="off" spellcheck="false"><p class="hint" id="vc-cvv-hint">3 digits (4 for American Express).</p><label class="inline-check" id="vc-clear-cvv-row" hidden><input type="checkbox" name="clearCvv" id="vc-clear-cvv"> Remove saved CVV</label></div>
         <div class="credit-field"><label for="vc-limit">Credit limit (₹)</label><input id="vc-limit" name="creditLimit" inputmode="decimal" autocomplete="off"></div>
         <div class="credit-field"><label for="vc-billing">Billing date (day of month)</label><input id="vc-billing" name="billingDay" type="number" min="1" max="31" autocomplete="off"></div>
         <div class="credit-field"><label for="vc-due">Payment due date (day of month)</label><input id="vc-due" name="dueDay" type="number" min="1" max="31" autocomplete="off"></div>
