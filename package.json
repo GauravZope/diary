@@ -10,7 +10,7 @@
     "vendor:ocr": "mkdir -p assets/ocr && cp node_modules/tesseract.js/dist/tesseract.min.js node_modules/tesseract.js/dist/worker.min.js node_modules/tesseract.js/dist/tesseract.min.js.LICENSE.txt node_modules/tesseract.js/dist/worker.min.js.LICENSE.txt node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js node_modules/tesseract.js-core/tesseract-core-relaxedsimd-lstm.wasm.js node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz assets/ocr/ && cp node_modules/tesseract.js/LICENSE.md assets/ocr/LICENSE-tesseract.js.txt && cp node_modules/tesseract.js-core/LICENSE assets/ocr/LICENSE-tesseract.js-core.txt"
   },
   "dependencies": {
-    "@noble/hashes": "2.5.0",
+    "@noble/hashes": "2.5.1",
     "@scure/bip39": "2.5.0"
   },
   "devDependencies": {
