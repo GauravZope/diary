@@ -27,3 +27,18 @@
     Referrer-Policy = "strict-origin"
     Strict-Transport-Security = "max-age=31536000"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), serial=(), hid=()"
+
+# Pages that render decrypted data must not be stored by the browser or the
+# back/forward cache (no-store also makes most browsers skip bfcache).
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "no-store"
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-store"
+[[headers]]
+  for = "/bank-cards-preview.html"
+  [headers.values]
+    Cache-Control = "no-store"

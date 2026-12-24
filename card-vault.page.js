@@ -361,12 +361,24 @@
 
   // ---- Lifecycle ----------------------------------------------------------
 
+  // Dialogs (notably the prefilled edit form) hold decrypted values; wipe them synchronously
+  // because the dialog 'close' event fires too late on pagehide.
+  function scrubSecrets() {
+    document.querySelectorAll('dialog.vault-dialog').forEach(dialog => {
+      dialog.querySelectorAll('form').forEach(form => form.reset());
+      dialog.querySelectorAll('input[type=password], textarea').forEach(field => { field.value = ''; });
+      if (dialog.open) dialog.close();
+    });
+    editing = null;
+    syncKind();
+    mask();
+  }
+
   const unsubscribe = api.subscribe((next, reason) => {
+    const locked = state.unlocked && !next.unlocked;
     state = next;
-    if (reason === 'idle') {
-      document.querySelectorAll('dialog.vault-dialog[open]').forEach(dialog => dialog.close());
-      say('Vault locked after 2 minutes of inactivity.');
-    }
+    if (locked) scrubSecrets();
+    if (reason === 'idle') say('Vault locked after 2 minutes of inactivity.');
     render();
   });
   let lastTouch = 0;
@@ -378,7 +390,9 @@
   ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(type => document.addEventListener(type, activity, { passive: true, capture: true }));
   document.addEventListener('visibilitychange', () => { if (document.hidden && revealed) { mask(); render(); } });
   // Leaving the Bank & cards page locks the vault; closing the app locks it in the shell.
-  window.addEventListener('pagehide', () => { unsubscribe(); api.lock(); });
+  window.addEventListener('pagehide', () => { scrubSecrets(); render(); unsubscribe(); api.lock(); });
+  // A page restored from the back/forward cache has no live vault subscription; start fresh.
+  window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 
   if (demo) say('Design preview with a dummy card. Nothing is saved.');
   render();

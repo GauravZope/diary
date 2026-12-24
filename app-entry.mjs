@@ -753,6 +753,8 @@ function exposeDiary() {
 }
 
 window.addEventListener('pagehide', () => { if (cardVault) cardVault.lock('closed'); });
+// Never resume decrypted diary content from the back/forward cache.
+window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 
 window.addEventListener('beforeunload', event => {
   if (saving) { event.preventDefault(); event.returnValue = ''; }

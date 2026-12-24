@@ -49,7 +49,12 @@ encrypted card payload, never in the summary, and is shown only after
 re-authentication, like the full number. 3 digits are required (4 for American
 Express). The edit form (opened only after re-authentication) is prefilled
 with the saved number and CVV; clearing the CVV field removes it. Payloads written before CVV support have five fields and are read
-with an empty CVV. ATM PIN and OTP are never stored: there are no fields for
+with an empty CVV. Every lock (idle, manual, logout or page close) and every
+`pagehide` closes the vault dialogs and wipes their fields, so prefilled
+decrypted values do not stay in the DOM. `index.html` and
+`bank-cards-preview.html` are served with `Cache-Control: no-store`, and a
+page restored from the back/forward cache reloads instead of showing old
+content. ATM PIN and OTP are never stored: there are no fields for
 them, and the crypto layer rejects any input containing `pin` or `otp` keys.
 
 ## Key hierarchy
