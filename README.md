@@ -166,17 +166,19 @@ Drive app folder (`drive.appdata`) together. If you untick Drive on Google's
 consent screen you are still signed in, and can grant it later from the menu.
 The dashboard then opens with **Open your diary** already showing, with
 **Unlock with passkey** focused: one fingerprint, face or device-PIN check
-unlocks it, and the recovery phrase remains the fallback. Google sign-in is
-still required each visit, because the encrypted diary lives in your Drive and
-only a Google token can read it; the passkey replaces typing the phrase, not
-Google. After unlocking with the phrase, the app suggests adding a passkey.
-Enter submits a pasted recovery phrase. Reloading the page keeps you signed in
-to Google in that tab: the profile and the short-lived Drive token are kept in
-`sessionStorage` (this tab only, cleared on sign-out or when the tab closes), so
-the dashboard reopens with the unlock dialog. The diary itself always locks
-on reload; vault keys are never stored. A script injected into the page
-could read that token, which the CSP is there to prevent. When the
-Drive token expires, the menu's Drive item changes to **Reconnect Google
+unlocks it, and the recovery phrase remains the fallback. Google stays signed
+in across reloads and app restarts: the profile and the short-lived Drive token
+are kept in `localStorage` (cleared on sign-out). The Drive token still expires
+after about an hour; when you come back after that, the dialog says **Welcome
+back** and one tap on **Continue** reconnects Drive with your remembered
+account and, on a device that unlocked with a passkey before, goes straight to
+the passkey prompt. Passkey unlock downloads snapshots in parallel and shows
+the prompt as soon as the newest one arrives. After unlocking with the phrase,
+the app suggests adding a passkey. Enter submits a pasted recovery phrase. The
+diary itself always reopens locked; vault keys are never stored. A script
+injected into the page could read the Drive token, which the CSP is there to
+prevent. When the Drive token expires while you are using the app, the menu's
+Drive item changes to **Reconnect Google
 Drive (session expired)**; signing out and in again also works.
 
 Until unlocked, the dashboard shows sample figures with amounts hidden. Every

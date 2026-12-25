@@ -2823,6 +2823,7 @@ function validEnvelope(envelope) {
 var uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 var backupFormat = "my-financial-diary-encrypted-backup";
 var backupLimit = 5e3;
+var readConcurrency = 6;
 var identityTicketLifetime = 2 * 60 * 1e3;
 var identityTickets = /* @__PURE__ */ new WeakMap();
 var VaultSyncError = class extends Error {
@@ -2900,14 +2901,28 @@ async function verifyRecovery(envelope, phrase) {
     throw new VaultSyncError("unreadable", "The recovery phrase or diary snapshot could not be verified.", { cause: error });
   }
 }
+async function readAll(drive, files, known = /* @__PURE__ */ new Map()) {
+  const envelopes = new Array(files.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < files.length) {
+      const index = next++;
+      const { id } = files[index];
+      envelopes[index] = known.has(id) ? known.get(id) : await drive.read(id);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(readConcurrency, files.length) }, worker));
+  return envelopes;
+}
 async function inspect(drive, key, files, known = /* @__PURE__ */ new Map(), generation) {
   if (!files.length) throw new VaultSyncError("empty", "No diary snapshots were found.");
+  const envelopes = await readAll(drive, files, known);
   const nodes = /* @__PURE__ */ new Map();
   const driveIds = /* @__PURE__ */ new Set();
-  for (const file of files) {
+  for (const [index, file] of files.entries()) {
     if (driveIds.has(file.id)) throw new VaultSyncError("invalid", "Drive returned duplicate snapshot files.");
     driveIds.add(file.id);
-    const envelope = known.has(file.id) ? known.get(file.id) : await drive.read(file.id);
+    const envelope = envelopes[index];
     let data;
     try {
       data = await readVault(envelope, key);
@@ -2980,7 +2995,7 @@ var VaultSync = class _VaultSync {
     const head = await inspect(drive, key, files, /* @__PURE__ */ new Map([[files[0].id, envelope]]), generation);
     if (head.fileId !== files[0].id) await verifyRecovery(head.envelope, phrase);
     const vault = new _VaultSync(drive, key, head);
-    await vault.cleanup();
+    if (listed.length !== files.length) await vault.cleanup();
     return vault;
   }
   static async restore(drive, backup, phrase) {
@@ -3065,15 +3080,30 @@ var VaultSync = class _VaultSync {
     if (!listed.length) throw new VaultSyncError("empty", "No diary snapshots were found.");
     const { generation, current: files } = partition(listed);
     if (files.length > backupLimit) throw new VaultSyncError("invalid", "The diary has too many snapshots.");
-    const known = /* @__PURE__ */ new Map();
-    for (const file of files) known.set(file.id, await drive.read(file.id));
-    const slots = /* @__PURE__ */ new Map();
-    for (const envelope of known.values()) {
-      if (!validEnvelope(envelope)) throw new VaultSyncError("invalid", "A diary snapshot has an invalid format.");
-      for (const slot of envelope.passkeys) if (!slots.has(slot.credentialId)) slots.set(slot.credentialId, slot.prfSalt);
+    const ordered = [...files].sort((a, b) => String(b.modifiedTime || "").localeCompare(String(a.modifiedTime || "")));
+    const newest = await drive.read(ordered[0].id);
+    const downloading = readAll(drive, ordered, /* @__PURE__ */ new Map([[ordered[0].id, newest]]));
+    downloading.catch(() => {
+    });
+    const collectSlots = (envelopes2) => {
+      const slots2 = /* @__PURE__ */ new Map();
+      for (const envelope of envelopes2) {
+        if (!validEnvelope(envelope)) throw new VaultSyncError("invalid", "A diary snapshot has an invalid format.");
+        for (const slot of envelope.passkeys) if (!slots2.has(slot.credentialId)) slots2.set(slot.credentialId, slot.prfSalt);
+      }
+      return slots2;
+    };
+    let slots = collectSlots([newest]);
+    let envelopes = null;
+    if (!slots.size) {
+      envelopes = await downloading;
+      slots = collectSlots(envelopes);
     }
     if (!slots.size) throw new VaultSyncError("no-passkey", "No passkey is registered for this diary. Unlock with your recovery phrase.");
     const result = await authenticate([...slots].map(([credentialId, prfSalt]) => ({ credentialId, prfSalt })));
+    envelopes ??= await downloading;
+    collectSlots(envelopes);
+    const known = new Map(ordered.map((file, index) => [file.id, envelopes[index]]));
     const tryUnlock = async (envelope) => {
       try {
         const key2 = await unlockWithPasskey(envelope, result.credentialId, result.output);
@@ -3091,7 +3121,7 @@ var VaultSync = class _VaultSync {
       throw new VaultSyncError("unreadable", "This passkey is not registered on the latest snapshot. Use your recovery phrase.");
     }
     const vault = new _VaultSync(drive, key, head);
-    await vault.cleanup();
+    if (listed.length !== files.length) await vault.cleanup();
     return vault;
   }
   // Needs the current recovery phrase ({ phrase }) or an already registered passkey

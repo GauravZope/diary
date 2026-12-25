@@ -338,18 +338,21 @@ function configure() {
       showLogin('Google Identity Services is unavailable.', true);
       return;
     }
+    // localStorage keeps the Google sign-in across app restarts (Android closes
+    // the app in the background). The diary itself always reopens locked.
     let storage = null;
-    try { storage = window.sessionStorage; } catch {}
+    try { storage = window.localStorage; } catch {}
+    try { storage ??= window.sessionStorage; } catch {}
     identity = new GoogleIdentity(googleClientId, window.google, undefined, storage);
     signIn.disabled = false;
     showLogin('Ready to sign in.');
-    if (identity.restore()) enterWorkspace(generation);
+    if (identity.restore()) enterWorkspace(generation, { returning: true });
   };
   script.onerror = () => showLogin('Google Identity Services could not be loaded. Check your connection and try again.', true);
   document.head.append(script);
 }
 
-async function enterWorkspace(current) {
+async function enterWorkspace(current, { returning = false } = {}) {
   loginStatus.classList.remove('error');
   loginStatus.textContent = '';
   message = { text: '', error: false };
@@ -360,7 +363,10 @@ async function enterWorkspace(current) {
   frame.src = 'dashboard-preview.html';
   if (identity.hasDrive()) await connectDrive({ authorize: false });
   if (current !== generation) return;
-  openAccess(drive ? 'Unlock your diary to see your amounts.' : 'Grant Google Drive access to open your encrypted diary.');
+  connect.textContent = returning && !drive ? 'Continue' : 'Grant Drive access';
+  openAccess(drive ? 'Unlock your diary to see your amounts.'
+    : returning ? `Welcome back${identity.user.name ? `, ${identity.user.name.split(' ')[0]}` : ''}. Tap Continue to reconnect Google Drive and unlock.`
+    : 'Grant Google Drive access to open your encrypted diary.');
   if (drive && vaultExists && passkeysAvailable()) unlockPasskey.focus();
 }
 
@@ -388,7 +394,20 @@ for (const [field, button] of [[unlockPhrase, unlockButton], [confirmPhrase, cre
 }
 setInterval(notify, 30000);
 
-connect.addEventListener('click', () => connectDrive());
+const passkeyHintKey = 'financial-diary-passkey-unlock';
+const rememberPasskeyUnlock = value => {
+  try { value ? localStorage.setItem(passkeyHintKey, '1') : localStorage.removeItem(passkeyHintKey); } catch {}
+};
+const prefersPasskeyUnlock = () => {
+  try { return localStorage.getItem(passkeyHintKey) === '1'; } catch { return false; }
+};
+
+// One tap: reconnect Drive, then go straight to the passkey prompt on devices
+// that unlocked with a passkey before.
+connect.addEventListener('click', async () => {
+  await connectDrive();
+  if (drive && vaultExists && !vault && !busy && passkeysAvailable() && prefersPasskeyUnlock()) unlockPasskey.click();
+});
 closeAccess.addEventListener('click', () => accessDialog.close());
 accessDialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
 accessDialog.addEventListener('close', () => {
@@ -440,8 +459,10 @@ unlockPasskey.addEventListener('click', async () => {
   try {
     const result = await VaultSync.unlockWithPasskey(drive, authenticatePasskey);
     if (current !== generation) { result.lock(); return; }
+    rememberPasskeyUnlock(true);
     unlocked(result, '');
   } catch (error) {
+    if (error.code === 'no-passkey') rememberPasskeyUnlock(false);
     if (current === generation) showStatus(error.message || 'Could not unlock with a passkey.', true);
   } finally { setBusy(false); }
 });

@@ -73,8 +73,9 @@ export class GoogleIdentity {
     return user;
   }
 
-  // Keeps the Google session (not the vault key) for this tab only, so a
-  // reload does not sign out. The diary itself stays locked after a reload.
+  // Keeps the Google session (never the vault key) in the provided storage so a
+  // reload or app restart does not sign out. The Drive token still expires after
+  // about an hour, and the diary itself always reopens locked.
   persist() {
     if (!this.storage || !this.user) return;
     try { this.storage.setItem(sessionKey, JSON.stringify({ user: this.user, driveToken: this.driveToken, driveExpiresAt: this.driveExpiresAt })); }

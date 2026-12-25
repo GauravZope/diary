@@ -132,8 +132,10 @@ visual changes with the user.
 5. Present sensitive values hidden by default, with a clearly labelled
    show/hide control. Do not rely on colour alone to convey meaning.
 6. On small screens, reflow content into fewer columns without horizontal
-   overflow. Provide an accessible way to reach all navigation items; the
-   dashboard preview's hidden mobile sidebar is not the final navigation design.
+   overflow. At 720px and below, a ≡ (three-bar) button at the top left opens
+   a left slide-in drawer with the same Your Space, Calculators and Recipes
+   groups. It closes with ×, Esc, a tap on the dimmed backdrop or choosing a
+   link; focus moves to × on open and back to ≡ on close.
 7. Support keyboard use, visible focus states, readable contrast and meaningful
    labels.
 8. Use collapsible Your Space, Calculators and Recipes navigation groups (in
