@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.gzope.myfinancialdiary",
+      "sha256_cert_fingerprints": [
+        "F5:95:EE:78:F6:A2:1D:CC:42:05:27:8C:6F:00:3E:AA:2D:D5:80:F3:F0:A9:B5:A5:1D:BB:B4:24:73:55:3F:F2"
+      ]
+    }
+  }
+]

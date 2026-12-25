@@ -136,9 +136,10 @@ visual changes with the user.
    dashboard preview's hidden mobile sidebar is not the final navigation design.
 7. Support keyboard use, visible focus states, readable contrast and meaningful
    labels.
-8. Use collapsible Your Space and Calculators navigation groups with rounded,
-   slightly darker headers and clear arrows. Initially Your Space is expanded
-   and Calculators collapsed; preserve the user's choice across navigation in
+8. Use collapsible Your Space, Calculators and Recipes navigation groups (in
+   that order) with rounded, slightly darker headers and clear arrows.
+   Initially Your Space and Recipes are expanded and Calculators collapsed;
+   preserve the user's choice across navigation in
    the same tab, synchronizing desktop and mobile controls.
 9. Show the signed-in Google user's initial in the top bar. Its account menu
    shows their name, email and a real logout action inside the diary; standalone
@@ -338,6 +339,54 @@ within that month, and shared new/edit form support exploration. Searching
 does not change the monthly total; amounts are hidden by default. Entries are fictional and are lost
 on refresh. Expense categories, recurring expenses, deletion and storage are
 not yet decided or implemented.
+
+## Recipe screen direction
+
+`recipes-preview.html` is an interactive, in-memory design preview in its own
+Recipes navigation group (page link "All recipes"), below Calculators. It shows two summary cards (recipes saved, favourites), search as you
+type across names, ingredients and tags, a diet filter, sorting (name, recently
+added, quickest, highest rated), category chips with a Favourites chip, and a
+card grid with a photo or emoji tile, diet mark, total time, servings, an
+optional 1–5 star rating and cost per serving. There is no cook log.
+
+Opening a recipe shows an optional photo banner, prep and cook time, cost per
+serving, an ingredient checklist with a servings scaler and Copy shopping list,
+numbered method steps, tips and tags. Recipes made in stages can split both
+ingredients and method into named sections (for example Marination, Stock,
+Masala, Cook curry); each section shows a heading and numbering restarts under
+it. In the form, + Add section inserts a heading row among the ingredients, and
+each row has a ⇄ button that switches it between ingredient and section
+heading in place, keeping its text. A ⠿ handle at the start of every row moves
+it: drag with mouse or finger (the dialog scrolls near its edges), or focus the
+handle and press Arrow Up or Arrow Down; the new position is announced to
+screen readers. On mobile the ingredient name takes its own
+line above quantity, unit and the row buttons. A short method line ending in a
+colon starts a method section. Empty sections
+are dropped on save, and the copied shopping list keeps the section headings.
+Recipes can be added, edited, favourited
+and deleted after confirmation; the rating is set manually in the form. The
+emoji icon is used when there is no photo. An optional photo (JPG, PNG or WebP,
+up to 10 MB) is resized on the device to at most 1200 px on the longest side
+and re-encoded as JPEG, which removes hidden metadata such as location.
+
+Paste a recipe opens a separate screen where the user pastes text copied from a
+video description, website or message. A local heuristic parser
+(`recipe-text-parser.js`) fills the name, servings, times, cuisine, category,
+diet, ingredients with quantity and unit, steps, section headings such as
+"For marination:" or "Ingredients for the dough", tips, tags and the first
+non-promotional link as the source, then opens the normal form with a note
+asking the user to check every field. It also reads chef-style layouts:
+numbered stage titles ("1. Quick Marination"), "Step 1: Marinate the chicken"
+method stages, "Item: amount" lines (ranges become "up to …", extra detail
+moves into brackets after the name), "As required" as the as-needed unit, a
+"Prep | Cook | Servings" line, a short description as notes, bullet sub-points
+under a step (shown as a small list inside that step), regional-language text
+in brackets, and Markdown escapes such as "1\.". When several recipes are
+separated by a dashed line, only the first is filled in and the note says so.
+Links are never fetched; the text stays
+on the device. Dialogs fill the screen on mobile. Sample recipes are fictional
+and are lost on refresh. Photo and recipe storage and encryption, sharing, and
+links to expenses or a grocery list are not yet decided or implemented.
 
 ## Inflation screen direction
 

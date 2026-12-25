@@ -101,6 +101,31 @@ paid plan. It runs on the site's origin like the app's own code. The CSP blocks
 the badge's inline frame script, so the badge is not shown and the browser
 console reports one blocked inline script per page; this is expected.
 
+### Android app (Trusted Web Activity)
+
+The Android app is a Trusted Web Activity: a thin wrapper that opens
+`https://gzope-diary.netlify.app/` full screen in the phone's Chrome, so Google
+sign-in, passkeys and encryption behave exactly as in the browser and every
+Netlify deploy updates the app without a new APK. `manifest.webmanifest` and
+`icons/` make the site installable; there is deliberately no service worker, so
+pages showing decrypted data are still never cached.
+
+`.well-known/assetlinks.json` proves that the site and the app
+`com.gzope.myfinancialdiary` belong together. It holds the SHA-256 fingerprint of
+the release signing key; until it is deployed, Android opens the app with a
+browser address bar. If the app is published on Google Play with Play App
+Signing, also add the fingerprint of Play's app signing key (Play Console >
+Test and release > App integrity).
+
+The Android project, generated with Bubblewrap, and the signing key are kept
+outside this repository in `~/Documents/MyFinancialDiary-Android/` (`app/`,
+`signing/`, `release/`). Never commit the keystore or its password, and back
+them up: updates to the app must be signed with the same key. To release a new
+version, raise `appVersionCode` and `appVersionName` in `app/app/build.gradle`,
+run `./gradlew assembleRelease bundleRelease` with Java 21 and
+`ANDROID_HOME` set, then align and sign the APK with `zipalign` and
+`apksigner`, and sign the bundle with `jarsigner`.
+
 ### Browser hardening
 
 `netlify.toml` sends these headers on every response:

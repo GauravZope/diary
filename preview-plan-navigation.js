@@ -52,6 +52,20 @@ document.addEventListener('click',event=>{
     }
     if(item)after=item;
   }
+  let recipeGroupHeading=[...aside.querySelectorAll('.nav-label')].find(label=>label.textContent.trim()==='RECIPES');
+  if(!recipeGroupHeading){
+    recipeGroupHeading=document.createElement('div');recipeGroupHeading.className='nav-label';recipeGroupHeading.style.marginTop='27px';recipeGroupHeading.textContent='RECIPES';
+  }
+  const calculatorItems=[...aside.querySelectorAll('.nav-item')].filter(item=>entries.some(([,label])=>item.textContent.trim().endsWith(label)));
+  if(calculatorItems.length)calculatorItems.at(-1).after(recipeGroupHeading);else aside.insertBefore(recipeGroupHeading,sideNote);
+  let recipesItem=[...aside.querySelectorAll('.nav-item')].find(item=>/recipes$/i.test(item.textContent.trim()));
+  if(!recipesItem){
+    recipesItem=document.createElement('a');recipesItem.href='recipes-preview.html';recipesItem.className='nav-item plan-preview-link';
+    const symbol=document.createElement('span');symbol.className='nav-icon';symbol.textContent='◔';
+    recipesItem.append(symbol,document.createTextNode(' All recipes'));
+  }
+  if(recipesItem.lastChild.nodeType===Node.TEXT_NODE)recipesItem.lastChild.textContent=' All recipes';
+  recipeGroupHeading.after(recipesItem);
   function makeSection(label,nextHeading,open){
     if(!label)return null;
     const section=document.createElement('details');section.className='desktop-nav-section';section.open=open;
@@ -61,7 +75,8 @@ document.addEventListener('click',event=>{
     return section;
   }
   const spaceSection=makeSection(spaceHeading,heading,true);
-  const calculatorSection=makeSection(heading,sideNote,false);
+  const calculatorSection=makeSection(heading,recipeGroupHeading,false);
+  const recipeGroupSection=makeSection(recipeGroupHeading,sideNote,true);
   const menu=document.createElement('details');menu.className='plan-preview-menu';
   const summary=document.createElement('summary');summary.textContent='Menu';menu.append(summary);
   const nav=document.createElement('nav');nav.setAttribute('aria-label','Navigation');
@@ -84,6 +99,11 @@ document.addEventListener('click',event=>{
   const calcSummary=document.createElement('summary');calcSummary.textContent='Calculators';calculators.append(calcSummary);
   for(const [href,label] of entries){const link=document.createElement('a');link.href=href;link.textContent=label;calculators.append(link);}
   nav.append(calculators);
+  const recipeGroup=document.createElement('details');
+  const recipeGroupSummary=document.createElement('summary');recipeGroupSummary.textContent='Recipes';recipeGroup.append(recipeGroupSummary);
+  const recipesMenuLink=document.createElement('a');recipesMenuLink.href='recipes-preview.html';recipesMenuLink.textContent='All recipes';
+  if(recipesItem.getAttribute('aria-current'))recipesMenuLink.setAttribute('aria-current','page');
+  recipeGroup.append(recipesMenuLink);nav.append(recipeGroup);
   menu.append(nav);aside.querySelector('.brand').after(menu);
 
   function connectSections(key,desktop,mobile,defaultOpen){
@@ -108,6 +128,7 @@ document.addEventListener('click',event=>{
   }
   connectSections('financial-diary-nav-space',spaceSection,space,true);
   connectSections('financial-diary-nav-calculators',calculatorSection,calculators,false);
+  connectSections('financial-diary-nav-recipes',recipeGroupSection,recipeGroup,true);
 
   const avatar=document.querySelector('.topbar .avatar');
   if(!avatar)return;
